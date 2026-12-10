@@ -201,7 +201,9 @@ public class ItemMeta {
 			if(is == null) {
 				throw new CRECastException("There is no item at slot " + slot, t);
 			}
+			Mixed before = ObjectGenerator.GetGenerator().itemMeta(is, t);
 			is.setItemMeta(ObjectGenerator.GetGenerator().itemMeta(meta, is.getType(), t));
+			ObjectGenerator.GetGenerator().itemComponents(is, meta, before, t);
 			return CVoid.VOID;
 		}
 
@@ -221,6 +223,8 @@ public class ItemMeta {
 					+ " specified slot. Unused fields will use defaults. If null or an empty array is supplied, or if"
 					+ " none of the given fields are applicable, the item will become default, as this function"
 					+ " overwrites any existing data. See {{function|get_itemmeta}} for available fields."
+					+ " Vanilla component fields (snake_case, e.g. cat_variant) are applied after the old fields and win"
+					+ " over them; a null vanilla field removes that component."
 					+ " If the item does not yet exist, use {{function|set_pinv}} instead.";
 		}
 

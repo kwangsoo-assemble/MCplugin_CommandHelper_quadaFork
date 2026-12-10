@@ -362,6 +362,128 @@ These fields can be null on versions 1.21.5 - 26.1.2 due to a server API impleme
 The entity's custom name is derived from the item "display" string. All other tropical fish data is not yet supported.
 |}
 
+==== Vanilla Component Fields ====
+These fields use the vanilla data component name (snake_case) and the vanilla shape of its value. They exist next to
+the old fields above, and only when the item sets (or removes) that component compared to its item type: components
+an item type has by default are not listed. They can be used in any item array, in any function that reads or
+writes items.
+* When an old field and a vanilla field for the same component are both given, the vanilla field wins. On an existing
+item (set_itemmeta), a vanilla field that still has the value read before is skipped when its old field was changed,
+so read-modify-write of old fields keeps working. When copying a read array onto another item, change or remove the
+vanilla field together with its old field.
+* A null value removes the component, even when the item type has it by default (reads back as null).
+* Values that data packs, resource packs or plugins can add are read as full keys ("minecraft:tabby") and accepted as
+"tabby", "minecraft:tabby", "mypack:spotted" or an old uppercase name. A sound that is only defined in a resource
+pack is accepted too. Where vanilla takes a tag, give "#namespace:tag"; such fields also take one key or an array of
+keys.
+* Fixed values (colors, enums) are uppercase names, also accepted in lowercase.
+* Resource pack paths (item_model, tooltip_style, cooldown_group) are namespaced keys ("minecraft:" if omitted).
+* Components whose vanilla name is already an old field (damage, unbreakable, rarity, glider, trim, instrument,
+equippable, food, lore, recipes, waxed) keep the old format. Components that hold text, items, locations, profiles
+or potions (custom_name, attribute_modifiers, container, bundle_contents, potion_contents, profile ...) are only
+available through their old fields.
+{| class="wikitable"
+|-
+! scope="col" width="25%" | Fields
+! scope="col" width="75%" | Value
+|-
+| cat_variant, cat_sound_variant, chicken_variant, chicken_sound_variant, cow_variant, cow_sound_variant,
+pig_variant, pig_sound_variant, wolf_variant, wolf_sound_variant, frog_variant, zombie_nautilus_variant,
+painting_variant, damage_type, provides_trim_material, provides_pottery_pattern, jukebox_playable
+| (string) A registry key, e.g. "minecraft:tabby" or "mypack:spotted".
+|-
+| villager_variant, axolotl_variant, fox_variant, horse_variant, llama_variant, mooshroom_variant, parrot_variant,
+rabbit_variant, salmon_size, tropical_fish_pattern, map_post_processing
+| (string) An uppercase name, e.g. "PLAINS", "LUCY", "RED".
+|-
+| cat_collar, wolf_collar, sheep_color, shulker_color, tropical_fish_base_color, tropical_fish_pattern_color,
+cushion_color, base_color, dye
+| (string) A dye color: %DYE_COLORS%.
+|-
+| item_model, tooltip_style, note_block_sound, break_sound
+| (string) A namespaced key.
+|-
+| item_name
+| (string) The item name, as text (like display).
+|-
+| max_stack_size, max_damage, repair_cost, enchantable, villager_food, ominous_bottle_amplifier, map_id
+| (int)
+|-
+| minimum_attack_charge, potion_duration_scale
+| (double)
+|-
+| enchantment_glint_override, intangible_projectile
+| (boolean) intangible_projectile is removed with false.
+|-
+| dyed_color
+| (array) A color array {r, g, b}.
+|-
+| enchantments, stored_enchantments
+| (associative array) Enchantment keys to levels, e.g. {"minecraft:sharpness": 5, "mypack:frost": 2}.
+|-
+| custom_model_data
+| (associative array) {floats: [double], flags: [boolean], strings: [string], colors: [{r, g, b}]}. The old "model" field stays the first float rounded down.
+|-
+| tooltip_display
+| (associative array) {hide_tooltip: boolean, hidden_components: [component names, e.g. "minecraft:enchantments"]}.
+|-
+| damage_resistant
+| (string) A damage type tag, e.g. "#minecraft:is_fire".
+|-
+| repairable
+| (string or array) An item tag or item keys, e.g. "#minecraft:iron_tool_materials".
+|-
+| provides_banner_patterns
+| (string or array) A banner pattern tag or keys.
+|-
+| can_break, can_place_on
+| (array) Block predicates [{blocks: "#minecraft:logs"}]. A bare tag, key or array of keys is one predicate.
+|-
+| tool
+| (associative array) {default_mining_speed: double, damage_per_block: int, can_destroy_blocks_in_creative: boolean, rules: [{blocks: tag or keys, speed: double or null, correct_for_drops: boolean or null}]}.
+|-
+| banner_patterns
+| (array) [{pattern: "minecraft:stripe_top", color: "RED"}].
+|-
+| consumable
+| (associative array) {consume_seconds: double, animation: "EAT", sound: key, has_consume_particles: boolean, on_consume_effects: [effect]}.
+|-
+| death_protection
+| (associative array) {death_effects: [effect]}.
+* An effect is {type: "apply_effects", effects: [{id: "SPEED", amplifier, duration, ambient, show_particles, show_icon}], probability}, {type: "remove_effects", effects: tag or keys}, {type: "clear_all_effects"}, {type: "teleport_randomly", diameter, directional_particles} or {type: "play_sound", sound: key}.
+|-
+| blocks_attacks
+| (associative array) {block_delay_seconds, disable_cooldown_scale, damage_reductions: [{type: tag or keys, horizontal_blocking_angle, base, factor}], item_damage: {threshold, base, factor}, bypassed_by: tag, block_sound: key, disabled_sound: key}.
+|-
+| weapon
+| (associative array) {item_damage_per_attack: int, disable_blocking_for_seconds: double}.
+|-
+| attack_range
+| (associative array) {min_reach, max_reach, min_creative_reach, max_creative_reach, hitbox_margin, mob_factor}.
+|-
+| piercing_weapon
+| (associative array) {deals_knockback: boolean, dismounts: boolean, sound: key, hit_sound: key}.
+|-
+| kinetic_weapon
+| (associative array) {contact_cooldown_ticks, delay_ticks, dismount_conditions, knockback_conditions, damage_conditions, forward_movement, damage_multiplier, sound, hit_sound}. A condition is {max_duration_ticks, min_speed, min_relative_speed}.
+|-
+| attack_animation, interact_animation
+| (associative array) {type: "NONE", "WHACK" or "STAB", duration: int}.
+|-
+| use_effects
+| (associative array) {can_sprint: boolean, interact_vibrations: boolean, speed_multiplier: double}.
+|-
+| use_cooldown
+| (associative array) {seconds: double, cooldown_group: key or null}.
+|-
+| map_decorations
+| (associative array) Decoration ids to {type: "RED_X", x: double, z: double, rotation: double}.
+|-
+| mob_visibility
+| (associative array) {targeting_entity_types: tag or keys, visibility: double}.
+|}
+In this table, fields in braces without a type are numbers. Fields left out when writing keep the vanilla default.
+
 ==== Unsupported Fields ====
 Data components not yet supported in item meta:
 {| class="wikitable"
@@ -370,109 +492,13 @@ Data components not yet supported in item meta:
 ! scope="col" width="10%" | MCVersion
 ! scope="col" width="70%" | Notes
 |-
-! can_break
-| 1.13.2
-| Paper only
-|-
-! can_place_on
-| 1.13.2
-| Paper only
-|-
-! item_name
-| 1.20.5
-|
-|-
-! intangible_projectile
-| 1.20.5
-| Paper 1.21.3+ only
-|-
-! tool
-| 1.20.5
-| Cannot read tags in 'rules' field; 'can_destroy_blocks_in_creative' field only in Paper
-|-
 ! lock
 | 1.20.5
 | Server API is write only
 |-
-! damage_resistant
-| 1.21.2
-|
-|-
-! death_protection
-| 1.21.2
-| Paper only
-|-
-! repairable
-| 1.21.2
-| Paper only
-|-
-! consumable
-| 1.21.2
-| Added in Spigot 1.21.4 API; Paper API separate
-|-
-! custom_model_data
-| 1.21.4
-| Needed for anything other than a single float rounded down in the 'model' field
-|-
-! weapon
-| 1.21.5
-| Separate Paper/Spigot API
-|-
-! blocks_attacks
-| 1.21.5
-| Separate Paper/Spigot API
-|-
-! break_sound
-| 1.21.5
-| Separate Paper/Spigot API
-|-
-! provides_banner_patterns
-| 1.21.5
-| Paper only
-|-
-! provides_trim_material
-| 1.21.5
-| Paper only
-|-
-! potion_duration_scale
-| 1.21.5
-| Paper only
-|-
-! tooltip_display
-| 1.21.5
-| Partially supported with 'flags' field
-|-
-! damage_type
-| 1.21.11
-|
-|-
-! kinetic_weapon
-| 1.21.11
-|
-|-
-! minimum_attack_charge
-| 1.21.11
-|
-|-
-! piercing_weapon
-| 1.21.11
-|
-|-
 ! swing_animation
 | 1.21.11 - 26.2
 | Replaced with attack_animation (and interact_animation) in 26.3
-|-
-! use_effects
-| 1.21.11
-|
-|-
-! attack_range
-| 1.21.11
-|
-|-
-! dye
-| 26.1
-|
 |-
 ! additional_trade_cost
 | 26.1
@@ -480,10 +506,6 @@ Data components not yet supported in item meta:
 |-
 ! sulfur_cube_content
 | 26.2
-|
-|-
-! provides_pottery_pattern
-| 26.3
 |
 |-
 ! block_transformer
@@ -497,24 +519,3 @@ Data components not yet supported in item meta:
 ! brewing_fuel
 | 26.3
 |
-|-
-! cushion/color
-| 26.3
-|
-|-
-! villager_food
-| 26.3
-|
-|-
-! mob_visibility
-| 26.3
-|
-|-
-! attack_animation
-| 26.3
-|
-|-
-! interact_animation
-| 26.3
-|
-|}

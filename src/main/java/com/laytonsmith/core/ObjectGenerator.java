@@ -431,7 +431,29 @@ public class ObjectGenerator {
 			}
 		}
 
+		if(item.containsKey("meta")) {
+			itemComponents(ret, item.get("meta", t), null, t);
+		}
+
 		return ret;
+	}
+
+	/**
+	 * Applies the vanilla data component keys (snake_case) of an item meta array to a stack. Call this after the old
+	 * keys were applied with {@link #itemMeta(Mixed, MCMaterial, Target)}, so a vanilla key wins over the old key for
+	 * the same component.
+	 *
+	 * @param is The item stack
+	 * @param meta The item meta array (anything else is ignored)
+	 * @param before The item meta array of the same stack before this write, or null for a new stack
+	 * @param t The code target
+	 */
+	public void itemComponents(MCItemStack is, Mixed meta, Mixed before, Target t) {
+		if(is == null || is.isEmpty() || !meta.isInstanceOf(CArray.TYPE)) {
+			return;
+		}
+		is.setVanillaComponents((CArray) meta, before != null && before.isInstanceOf(CArray.TYPE) ? (CArray) before
+				: null, t);
 	}
 
 	private static MCItemStack EmptyItem() {
@@ -970,6 +992,14 @@ public class ObjectGenerator {
 					ma.set("ominousamplifier", new CInt(ominousBottleMeta.getAmplifier(), t), t);
 				} else {
 					ma.set("ominousamplifier", CNull.NULL, t);
+				}
+			}
+
+			// vanilla data components by their vanilla name, next to the old keys
+			CArray vanilla = is.getVanillaComponents(t);
+			for(String key : vanilla.stringKeySet()) {
+				if(!ma.containsKey(key)) {
+					ma.set(key, vanilla.get(key, t), t);
 				}
 			}
 			return ma;

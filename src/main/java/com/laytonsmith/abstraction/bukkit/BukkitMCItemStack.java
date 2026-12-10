@@ -5,8 +5,11 @@ import com.laytonsmith.abstraction.MCItemMeta;
 import com.laytonsmith.abstraction.MCItemStack;
 import com.laytonsmith.abstraction.blocks.MCMaterial;
 import com.laytonsmith.abstraction.bukkit.blocks.BukkitMCMaterial;
+import com.laytonsmith.abstraction.bukkit.components.ItemComponents;
 import com.laytonsmith.abstraction.enums.MCEnchantment;
 import com.laytonsmith.abstraction.enums.bukkit.BukkitMCEnchantment;
+import com.laytonsmith.core.constructs.CArray;
+import com.laytonsmith.core.constructs.Target;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
@@ -159,5 +162,15 @@ public class BukkitMCItemStack implements MCItemStack {
 	@Override
 	public boolean isEmpty() {
 		return is == null || is.getAmount() == 0 || is.getType().isAir();
+	}
+
+	@Override
+	public CArray getVanillaComponents(Target t) {
+		return ItemComponents.read(is, t);
+	}
+
+	@Override
+	public void setVanillaComponents(CArray meta, CArray before, Target t) {
+		ItemComponents.write(is, meta, before, t);
 	}
 }

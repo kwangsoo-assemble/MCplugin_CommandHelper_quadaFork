@@ -30,14 +30,13 @@ import com.laytonsmith.abstraction.enums.MCInventoryType;
 import com.laytonsmith.abstraction.enums.MCVersion;
 import com.laytonsmith.abstraction.pluginmessages.MCMessenger;
 import com.laytonsmith.core.Static;
+import net.kyori.adventure.text.Component;
 import org.bukkit.BanList;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Server;
 import org.bukkit.World;
-import org.bukkit.boss.BarColor;
-import org.bukkit.boss.BarStyle;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.command.SimpleCommandMap;
@@ -312,10 +311,10 @@ public class BukkitMCServer implements MCServer {
 	 * @param recipients - A list of {@link MCCommandSender command senders} to send the message to.
 	 * @return The amount of recipients that received the message.
 	 */
-	@SuppressWarnings("deprecation")
-	private int bukkitBroadcastMessage(String message, Set<CommandSender> recipients) {
+	private int bukkitBroadcastMessage(String text, Set<CommandSender> recipients) {
 
 		// Fire a BroadcastMessageEvent for this broadcast.
+		Component message = BukkitText.in(text);
 		BroadcastMessageEvent broadcastMessageEvent = new BroadcastMessageEvent(!Bukkit.isPrimaryThread(), message,
 				recipients);
 		this.s.getPluginManager().callEvent(broadcastMessageEvent);
@@ -326,7 +325,7 @@ public class BukkitMCServer implements MCServer {
 		}
 
 		// Get the possibly modified message and recipients.
-		message = broadcastMessageEvent.getMessage();
+		message = broadcastMessageEvent.message();
 		recipients = broadcastMessageEvent.getRecipients(); // This returns the same reference, but breaks less likely.
 
 		// Perform the actual broadcast to all remaining recipients.
@@ -450,7 +449,7 @@ public class BukkitMCServer implements MCServer {
 
 	@Override
 	public String getMotd() {
-		return s.getMotd();
+		return BukkitText.out(s.motd());
 	}
 
 	@Override
@@ -516,7 +515,8 @@ public class BukkitMCServer implements MCServer {
 		if(title == null) {
 			return new BukkitMCInventory(Bukkit.createInventory(ih, InventoryType.valueOf(type.name())));
 		}
-		return new BukkitMCInventory(Bukkit.createInventory(ih, InventoryType.valueOf(type.name()), title));
+		return new BukkitMCInventory(Bukkit.createInventory(ih, InventoryType.valueOf(type.name()),
+				BukkitText.in(title)));
 	}
 
 	@Override
@@ -530,7 +530,7 @@ public class BukkitMCServer implements MCServer {
 		if(title == null) {
 			return new BukkitMCInventory(Bukkit.createInventory(ih, size));
 		}
-		return new BukkitMCInventory(Bukkit.createInventory(ih, size, title));
+		return new BukkitMCInventory(Bukkit.createInventory(ih, size, BukkitText.in(title)));
 	}
 
 	@Override
@@ -638,7 +638,7 @@ public class BukkitMCServer implements MCServer {
 
 	@Override
 	public MCBossBar createBossBar(String title, MCBarColor color, MCBarStyle style) {
-		return new BukkitMCBossBar(s.createBossBar(title, BarColor.valueOf(color.name()), BarStyle.valueOf(style.name())));
+		return BukkitMCBossBar.create(title, color, style);
 	}
 
 	@Override
@@ -648,7 +648,7 @@ public class BukkitMCServer implements MCServer {
 
 	@Override
 	public MCMerchant createMerchant(String title) {
-		return new BukkitMCMerchant(__Server().createMerchant(title), title);
+		return new BukkitMCMerchant(__Server().createMerchant(BukkitText.in(title)), title);
 	}
 
 	@Override

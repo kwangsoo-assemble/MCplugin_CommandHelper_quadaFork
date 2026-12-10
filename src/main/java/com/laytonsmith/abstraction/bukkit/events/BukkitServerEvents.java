@@ -4,6 +4,7 @@ import com.laytonsmith.abstraction.Implementation;
 import com.laytonsmith.abstraction.MCCommandSender;
 import com.laytonsmith.abstraction.MCPlayer;
 import com.laytonsmith.abstraction.bukkit.BukkitMCCommandSender;
+import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCPlayer;
 import com.laytonsmith.abstraction.events.MCBroadcastMessageEvent;
 import com.laytonsmith.abstraction.events.MCServerCommandEvent;
@@ -83,7 +84,7 @@ public class BukkitServerEvents {
 
 		@Override
 		public String getMOTD() {
-			return slp.getMotd();
+			return BukkitText.out(slp.motd());
 		}
 
 		@Override
@@ -98,7 +99,7 @@ public class BukkitServerEvents {
 
 		@Override
 		public void setMOTD(String motd) {
-			slp.setMotd(motd);
+			slp.motd(BukkitText.in(motd));
 		}
 
 		@Override
@@ -155,7 +156,7 @@ public class BukkitServerEvents {
 					bukkitRecipients.add((CommandSender) commandSender.getHandle());
 				}
 			}
-			return new BroadcastMessageEvent(message, bukkitRecipients);
+			return new BroadcastMessageEvent(BukkitText.in(message), bukkitRecipients);
 		}
 
 		@Override
@@ -170,12 +171,12 @@ public class BukkitServerEvents {
 
 		@Override
 		public String getMessage() {
-			return this.bme.getMessage();
+			return BukkitText.out(this.bme.message());
 		}
 
 		@Override
 		public void setMessage(String message) {
-			this.bme.setMessage(message);
+			this.bme.message(BukkitText.in(message));
 		}
 
 		/**

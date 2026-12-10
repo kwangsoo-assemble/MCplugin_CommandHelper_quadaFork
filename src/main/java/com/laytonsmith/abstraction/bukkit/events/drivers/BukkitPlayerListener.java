@@ -1,6 +1,7 @@
 package com.laytonsmith.abstraction.bukkit.events.drivers;
 
 import com.laytonsmith.abstraction.MCLocation;
+import com.laytonsmith.abstraction.bukkit.BukkitMCBossBar;
 import com.laytonsmith.abstraction.bukkit.BukkitMCLocation;
 import com.laytonsmith.abstraction.bukkit.BukkitMCServer;
 import com.laytonsmith.abstraction.bukkit.events.BukkitPlayerEvents.BukkitMCExpChangeEvent;
@@ -35,6 +36,7 @@ import com.laytonsmith.commandhelper.CommandHelperPlugin;
 import com.laytonsmith.core.events.Driver;
 import com.laytonsmith.core.events.EventUtils;
 import com.laytonsmith.core.events.drivers.PlayerEvents;
+import io.papermc.paper.event.player.AsyncChatEvent;
 import io.papermc.paper.event.player.PlayerStopUsingItemEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -44,7 +46,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerBedEnterEvent;
 import org.bukkit.event.player.PlayerBedLeaveEvent;
@@ -137,7 +138,7 @@ public class BukkitPlayerListener implements Listener {
 	}
 
 	@EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-	public void onPlayerChat(final AsyncPlayerChatEvent event) {
+	public void onPlayerChat(final AsyncChatEvent event) {
 		if(CommandHelperPlugin.self.interpreterListener.isInInterpreterMode(event.getPlayer().getName())) {
 			//They are in interpreter mode, so we want it to handle this, not everything else.
 			return;
@@ -203,8 +204,9 @@ public class BukkitPlayerListener implements Listener {
 					//Fire away!
 					fireChat(event);
 				} else {
-					final AsyncPlayerChatEvent copy = new AsyncPlayerChatEvent(false, event.getPlayer(), event.getMessage(), event.getRecipients());
-					copy.setFormat(event.getFormat());
+					// The copy shares the viewer set and carries the renderer, which holds any format set by a script.
+					final AsyncChatEvent copy = new AsyncChatEvent(false, event.getPlayer(), event.viewers(),
+							event.renderer(), event.message(), event.originalMessage(), event.signedMessage());
 					//event.setCancelled(true);
 					Future f = Bukkit.getServer().getScheduler().callSyncMethod(CommandHelperPlugin.self, new Callable() {
 						@Override
@@ -225,8 +227,12 @@ public class BukkitPlayerListener implements Listener {
 						}
 					}
 					event.setCancelled(copy.isCancelled());
-					event.setMessage(copy.getMessage());
-					event.setFormat(copy.getFormat());
+					event.message(copy.message());
+					event.renderer(copy.renderer());
+					if(copy.viewers() != event.viewers()) {
+						event.viewers().clear();
+						event.viewers().addAll(copy.viewers());
+					}
 				}
 
 			} else {
@@ -235,7 +241,7 @@ public class BukkitPlayerListener implements Listener {
 		}
 	}
 
-	private void fireChat(AsyncPlayerChatEvent event) {
+	private void fireChat(AsyncChatEvent event) {
 		BukkitMCPlayerChatEvent pce = new BukkitMCPlayerChatEvent(event);
 		EventUtils.TriggerListener(Driver.PLAYER_CHAT, "player_chat", pce);
 	}
@@ -246,6 +252,8 @@ public class BukkitPlayerListener implements Listener {
 		EventUtils.TriggerListener(Driver.PLAYER_QUIT, "player_quit", pqe);
 		// clear UUID for fallback player lookups by name
 		((BukkitMCServer) CommandHelperPlugin.myServer).playerUUIDsByName.remove(event.getPlayer().getName());
+		// boss bars keep their own viewer lists
+		BukkitMCBossBar.playerQuit(event.getPlayer());
 	}
 
 	@EventHandler(priority = EventPriority.LOWEST)

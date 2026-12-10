@@ -71,7 +71,7 @@ public class BukkitMCInventoryView implements MCInventoryView {
 
 	@Override
 	public String getTitle() {
-		return ReflectionUtils.invokeMethod(InventoryView.class, iv, "getTitle");
+		return BukkitText.out(iv.title());
 	}
 
 	@Override

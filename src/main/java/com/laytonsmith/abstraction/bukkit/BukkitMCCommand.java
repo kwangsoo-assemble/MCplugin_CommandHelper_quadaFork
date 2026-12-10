@@ -69,7 +69,7 @@ public class BukkitMCCommand implements MCCommand {
 
 	@Override
 	public String getPermissionMessage() {
-		return cmd.getPermissionMessage();
+		return BukkitText.out(cmd.permissionMessage());
 	}
 
 	@Override
@@ -103,7 +103,7 @@ public class BukkitMCCommand implements MCCommand {
 
 	@Override
 	public MCCommand setPermissionMessage(String permmsg) {
-		cmd.setPermissionMessage(permmsg);
+		cmd.permissionMessage(BukkitText.in(permmsg));
 		return this;
 	}
 

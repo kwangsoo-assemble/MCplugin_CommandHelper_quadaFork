@@ -2,6 +2,8 @@ package com.laytonsmith.abstraction;
 
 import com.laytonsmith.abstraction.blocks.MCMaterial;
 import com.laytonsmith.abstraction.enums.MCEnchantment;
+import com.laytonsmith.core.constructs.CArray;
+import com.laytonsmith.core.constructs.Target;
 
 import java.util.Map;
 
@@ -58,4 +60,25 @@ public interface MCItemStack extends AbstractionObject {
 	MCItemMeta getItemMeta();
 
 	void setItemMeta(MCItemMeta im);
+
+	/**
+	 * Returns the vanilla data components this stack sets (or removes) compared to its item type, keyed by their
+	 * vanilla name (e.g. "cat_variant"). Only components with a known format are included. A removed component has a
+	 * null value.
+	 *
+	 * @param t The code target
+	 * @return An associative array, empty if there are none
+	 */
+	CArray getVanillaComponents(Target t);
+
+	/**
+	 * Applies the vanilla data component keys found in an item meta array to this stack. Other keys are ignored.
+	 * A null value removes the component, even if the item type has it by default.
+	 *
+	 * @param meta The item meta array
+	 * @param before The whole item meta array of this stack before the meta array was applied, or null for a new
+	 * stack. When only the old key of a component differs from before, the old key is kept.
+	 * @param t The code target
+	 */
+	void setVanillaComponents(CArray meta, CArray before, Target t);
 }

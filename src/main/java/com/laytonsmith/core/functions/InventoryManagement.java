@@ -940,6 +940,7 @@ public class InventoryManagement {
 				is = Static.ParseItemNotation(null, args[itemOffset].val(), ArgumentValidation.getInt32(args[itemOffset + 1], t), t);
 				if(args.length > itemOffset + 2) {
 					is.setItemMeta(ObjectGenerator.GetGenerator().itemMeta(args[itemOffset + 2], is.getType(), t));
+					ObjectGenerator.GetGenerator().itemComponents(is, args[itemOffset + 2], null, t);
 				}
 			} else {
 				throw new CREInsufficientArgumentsException("Expecting a qty for string item format.", t);
@@ -1200,6 +1201,7 @@ public class InventoryManagement {
 				is = Static.ParseItemNotation(null, args[itemOffset].val(), ArgumentValidation.getInt32(args[itemOffset + 1], t), t);
 				if(args.length > itemOffset + 2) {
 					is.setItemMeta(ObjectGenerator.GetGenerator().itemMeta(args[itemOffset + 2], is.getType(), t));
+					ObjectGenerator.GetGenerator().itemComponents(is, args[itemOffset + 2], null, t);
 				}
 			}
 
@@ -2220,6 +2222,7 @@ public class InventoryManagement {
 				is = Static.ParseItemNotation(this.getName(), args[1].val(), ArgumentValidation.getInt32(args[2], t), t);
 				if(args.length == 4) {
 					is.setItemMeta(ObjectGenerator.GetGenerator().itemMeta(args[3], is.getType(), t));
+					ObjectGenerator.GetGenerator().itemComponents(is, args[3], null, t);
 				}
 			}
 

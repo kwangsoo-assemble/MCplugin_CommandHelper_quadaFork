@@ -12,6 +12,7 @@ import com.laytonsmith.abstraction.blocks.MCBlockState;
 import com.laytonsmith.abstraction.blocks.MCSign;
 import com.laytonsmith.abstraction.bukkit.BukkitMCItemStack;
 import com.laytonsmith.abstraction.bukkit.BukkitMCNote;
+import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.abstraction.bukkit.blocks.BukkitMCBlock;
 import com.laytonsmith.abstraction.bukkit.blocks.BukkitMCBlockState;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCEntity;
@@ -66,6 +67,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class BukkitBlockEvents {
@@ -385,7 +387,7 @@ public class BukkitBlockEvents {
 				text[i] = signtext.get(i, Target.UNKNOWN).toString();
 			}
 			return new BukkitMCSignChangeEvent(new SignChangeEvent(((BukkitMCBlock) sign).__Block(), ((BukkitMCPlayer) player)._Player(),
-					text));
+					BukkitText.in(Arrays.asList(text))));
 		}
 
 		@Override
@@ -395,7 +397,7 @@ public class BukkitBlockEvents {
 
 		@Override
 		public CString getLine(int index) {
-			return new CString(pie.getLine(index), Target.UNKNOWN);
+			return new CString(BukkitText.out(pie.line(index)), Target.UNKNOWN);
 		}
 
 		@Override
@@ -403,7 +405,7 @@ public class BukkitBlockEvents {
 			CArray retn = new CArray(Target.UNKNOWN);
 
 			for(int i = 0; i < 4; i++) {
-				retn.push(new CString(pie.getLine(i), Target.UNKNOWN), Target.UNKNOWN);
+				retn.push(new CString(BukkitText.out(pie.line(i)), Target.UNKNOWN), Target.UNKNOWN);
 			}
 
 			return retn;
@@ -419,13 +421,13 @@ public class BukkitBlockEvents {
 
 		@Override
 		public void setLine(int index, String text) {
-			pie.setLine(index, text);
+			pie.line(index, BukkitText.in(text));
 		}
 
 		@Override
 		public void setLines(String[] text) {
 			for(int i = 0; i < 4; i++) {
-				pie.setLine(i, text[i]);
+				pie.line(i, BukkitText.in(text[i]));
 			}
 		}
 

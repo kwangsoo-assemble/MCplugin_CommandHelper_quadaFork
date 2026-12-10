@@ -74,12 +74,12 @@ public class BukkitMCItemMeta implements MCItemMeta {
 
 	@Override
 	public String getDisplayName() {
-		return im.getDisplayName();
+		return BukkitText.out(im.customName());
 	}
 
 	@Override
 	public void setDisplayName(String name) {
-		im.setDisplayName(name);
+		im.customName(BukkitText.in(name));
 	}
 
 	@Override
@@ -89,12 +89,12 @@ public class BukkitMCItemMeta implements MCItemMeta {
 
 	@Override
 	public List<String> getLore() {
-		return im.getLore();
+		return BukkitText.out(im.lore());
 	}
 
 	@Override
 	public void setLore(List<String> lore) {
-		im.setLore(lore);
+		im.lore(BukkitText.in(lore));
 	}
 
 	@Override
@@ -305,12 +305,12 @@ public class BukkitMCItemMeta implements MCItemMeta {
 
 	@Override
 	public String getItemName() {
-		return im.getItemName();
+		return BukkitText.out(im.itemName());
 	}
 
 	@Override
 	public void setItemName(String name) {
-		im.setItemName(name);
+		im.itemName(BukkitText.in(name));
 	}
 
 	@Override

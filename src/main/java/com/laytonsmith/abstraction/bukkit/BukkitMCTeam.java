@@ -38,7 +38,7 @@ public class BukkitMCTeam implements MCTeam {
 
 	@Override
 	public String getDisplayName() {
-		return t.getDisplayName();
+		return BukkitText.out(t.displayName());
 	}
 
 	@Override
@@ -59,7 +59,7 @@ public class BukkitMCTeam implements MCTeam {
 
 	@Override
 	public String getPrefix() {
-		return t.getPrefix();
+		return BukkitText.out(t.prefix());
 	}
 
 	@Override
@@ -74,7 +74,7 @@ public class BukkitMCTeam implements MCTeam {
 
 	@Override
 	public String getSuffix() {
-		return t.getSuffix();
+		return BukkitText.out(t.suffix());
 	}
 
 	@Override
@@ -104,7 +104,7 @@ public class BukkitMCTeam implements MCTeam {
 
 	@Override
 	public void setDisplayName(String displayName) {
-		t.setDisplayName(displayName);
+		t.displayName(BukkitText.in(displayName));
 	}
 
 	@Override
@@ -114,12 +114,12 @@ public class BukkitMCTeam implements MCTeam {
 
 	@Override
 	public void setPrefix(String prefix) {
-		t.setPrefix(prefix);
+		t.prefix(BukkitText.in(prefix));
 	}
 
 	@Override
 	public void setSuffix(String suffix) {
-		t.setSuffix(suffix);
+		t.suffix(BukkitText.in(suffix));
 	}
 
 	@Override

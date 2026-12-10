@@ -25,6 +25,7 @@ import com.laytonsmith.abstraction.bukkit.BukkitMCPlayerInventory;
 import com.laytonsmith.abstraction.bukkit.BukkitMCScoreboard;
 import com.laytonsmith.abstraction.bukkit.BukkitMCServer;
 import com.laytonsmith.abstraction.bukkit.BukkitMCWorldBorder;
+import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.abstraction.enums.MCEntityType;
 import com.laytonsmith.abstraction.enums.MCEquipmentSlot;
 import com.laytonsmith.abstraction.enums.MCInstrument;
@@ -43,7 +44,8 @@ import com.laytonsmith.abstraction.enums.bukkit.BukkitMCSoundCategory;
 import com.laytonsmith.abstraction.enums.bukkit.BukkitMCWeather;
 import com.laytonsmith.commandhelper.CommandHelperPlugin;
 import com.laytonsmith.core.Static;
-import net.md_5.bungee.api.chat.BaseComponent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Note;
@@ -52,6 +54,7 @@ import org.bukkit.SoundCategory;
 import org.bukkit.WorldBorder;
 import org.bukkit.block.Sign;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.sign.Side;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
@@ -63,7 +66,9 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -118,7 +123,7 @@ public class BukkitMCPlayer extends BukkitMCHumanEntity implements MCPlayer, MCC
 
 	@Override
 	public String getDisplayName() {
-		return p.getDisplayName();
+		return BukkitText.out(p.displayName());
 	}
 
 	@Override
@@ -309,7 +314,7 @@ public class BukkitMCPlayer extends BukkitMCHumanEntity implements MCPlayer, MCC
 
 	@Override
 	public void kickPlayer(String message) {
-		p.kickPlayer(message);
+		p.kick(BukkitText.in(message));
 	}
 
 	@Override
@@ -340,7 +345,7 @@ public class BukkitMCPlayer extends BukkitMCHumanEntity implements MCPlayer, MCC
 	public void sendMessage(String string) {
 		//The client doesn't like tabs
 		string = string.replace("\t", "    ");
-		p.sendMessage(string);
+		p.sendMessage(BukkitText.in(string));
 	}
 
 	@Override
@@ -354,13 +359,15 @@ public class BukkitMCPlayer extends BukkitMCHumanEntity implements MCPlayer, MCC
 			// If the title is null or empty the subtitle won't be displayed. This is unintuitive.
 			title = " ";
 		}
-		p.sendTitle(title, subtitle, fadein, stay, fadeout);
+		Component sub = subtitle == null ? Component.empty() : BukkitText.in(subtitle);
+		// fadein, stay and fadeout are in ticks
+		p.showTitle(Title.title(BukkitText.in(title), sub, Title.Times.times(Duration.ofMillis(fadein * 50L),
+				Duration.ofMillis(stay * 50L), Duration.ofMillis(fadeout * 50L))));
 	}
 
 	@Override
 	public void sendActionMessage(String message) {
-		BaseComponent txt = net.md_5.bungee.api.chat.TextComponent.fromLegacy(message);
-		p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, txt);
+		p.sendActionBar(BukkitText.in(message));
 	}
 
 	@Override
@@ -375,7 +382,7 @@ public class BukkitMCPlayer extends BukkitMCHumanEntity implements MCPlayer, MCC
 
 	@Override
 	public void setDisplayName(String name) {
-		p.setDisplayName(name);
+		p.displayName(BukkitText.in(name));
 	}
 
 	@Override
@@ -586,32 +593,33 @@ public class BukkitMCPlayer extends BukkitMCHumanEntity implements MCPlayer, MCC
 
 	@Override
 	public void setPlayerListName(String listName) {
-		p.setPlayerListName(listName);
+		p.playerListName(BukkitText.in(listName));
 	}
 
 	@Override
 	public String getPlayerListName() {
-		return p.getPlayerListName();
+		return BukkitText.out(p.playerListName());
 	}
 
 	@Override
 	public void setPlayerListHeader(String header) {
-		p.setPlayerListHeader(header);
+		// null clears the header, as the Bukkit setter did
+		p.sendPlayerListHeader(header == null ? Component.empty() : BukkitText.in(header));
 	}
 
 	@Override
 	public String getPlayerListHeader() {
-		return p.getPlayerListHeader();
+		return BukkitText.out(p.playerListHeader());
 	}
 
 	@Override
 	public void setPlayerListFooter(String footer) {
-		p.setPlayerListFooter(footer);
+		p.sendPlayerListFooter(footer == null ? Component.empty() : BukkitText.in(footer));
 	}
 
 	@Override
 	public String getPlayerListFooter() {
-		return p.getPlayerListFooter();
+		return BukkitText.out(p.playerListFooter());
 	}
 
 	@Override
@@ -650,7 +658,7 @@ public class BukkitMCPlayer extends BukkitMCHumanEntity implements MCPlayer, MCC
 
 	@Override
 	public void sendSignTextChange(MCLocation loc, String[] lines) {
-		p.sendSignChange(((Location) loc.getHandle()), lines);
+		p.sendSignChange(((Location) loc.getHandle()), BukkitText.in(Arrays.asList(lines)));
 	}
 
 	@Override
@@ -661,10 +669,10 @@ public class BukkitMCPlayer extends BukkitMCHumanEntity implements MCPlayer, MCC
 		} catch (NoSuchMethodError noBlockUpdate) {
 			// probably before 1.20.1
 			try {
-				p.sendSignChange(s.getLocation(), s.getLines(), s.getColor(), s.isGlowingText());
+				p.sendSignChange(s.getLocation(), s.getSide(Side.FRONT).lines(), s.getColor(), s.isGlowingText());
 			} catch (NoSuchMethodError noGlowingText) {
 				// probably before 1.17.1
-				p.sendSignChange(s.getLocation(), s.getLines(), s.getColor());
+				p.sendSignChange(s.getLocation(), s.getSide(Side.FRONT).lines(), s.getColor());
 			}
 		}
 	}

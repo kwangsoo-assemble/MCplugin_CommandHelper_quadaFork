@@ -2,6 +2,7 @@ package com.laytonsmith.abstraction.bukkit.entities;
 
 import com.laytonsmith.abstraction.MCColor;
 import com.laytonsmith.abstraction.bukkit.BukkitMCColor;
+import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.abstraction.entities.MCTextDisplay;
 import org.bukkit.Color;
 import org.bukkit.entity.Entity;
@@ -82,12 +83,12 @@ public class BukkitMCTextDisplay extends BukkitMCDisplay implements MCTextDispla
 
 	@Override
 	public String getText() {
-		return td.getText();
+		return BukkitText.out(td.text());
 	}
 
 	@Override
 	public void setText(String text) {
-		td.setText(text);
+		td.text(BukkitText.in(text));
 	}
 
 	@Override

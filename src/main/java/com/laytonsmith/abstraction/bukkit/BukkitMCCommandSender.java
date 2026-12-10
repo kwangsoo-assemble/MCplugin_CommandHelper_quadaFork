@@ -36,7 +36,7 @@ public class BukkitMCCommandSender implements MCCommandSender {
 
 	@Override
 	public void sendMessage(String string) {
-		c.sendMessage(string);
+		c.sendMessage(BukkitText.in(string));
 	}
 
 	@Override

@@ -24,7 +24,7 @@ public class BukkitMCObjective implements MCObjective {
 
 	@Override
 	public String getDisplayName() {
-		return o.getDisplayName();
+		return BukkitText.out(o.displayName());
 	}
 
 	@Override
@@ -58,7 +58,7 @@ public class BukkitMCObjective implements MCObjective {
 
 	@Override
 	public void setDisplayName(String displayName) {
-		o.setDisplayName(displayName);
+		o.displayName(BukkitText.in(displayName));
 	}
 
 	@Override

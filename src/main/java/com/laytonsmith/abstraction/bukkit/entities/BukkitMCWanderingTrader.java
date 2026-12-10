@@ -4,6 +4,7 @@ import com.laytonsmith.abstraction.MCInventory;
 import com.laytonsmith.abstraction.MCMerchant;
 import com.laytonsmith.abstraction.bukkit.BukkitMCInventory;
 import com.laytonsmith.abstraction.bukkit.BukkitMCMerchant;
+import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.abstraction.entities.MCWanderingTrader;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Entity;
@@ -23,7 +24,8 @@ public class BukkitMCWanderingTrader extends BukkitMCTrader implements MCWanderi
 	@Override
 	public MCMerchant asMerchant() {
 		AbstractVillager villager = getHandle();
-		String title = getHandle().getCustomName() == null ? villager.getType().name() : villager.getCustomName();
+		String title = villager.customName() == null ? villager.getType().name()
+				: BukkitText.out(villager.customName());
 		return new BukkitMCMerchant(villager, title);
 	}
 

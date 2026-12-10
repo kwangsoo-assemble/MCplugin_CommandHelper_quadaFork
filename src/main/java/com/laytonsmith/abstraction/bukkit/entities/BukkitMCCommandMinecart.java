@@ -1,5 +1,6 @@
 package com.laytonsmith.abstraction.bukkit.entities;
 
+import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.abstraction.entities.MCCommandMinecart;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +38,7 @@ public class BukkitMCCommandMinecart extends BukkitMCMinecart implements MCComma
 
 	@Override
 	public void sendMessage(String string) {
-		cm.sendMessage(string);
+		cm.sendMessage(BukkitText.in(string));
 	}
 
 	@Override

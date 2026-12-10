@@ -164,7 +164,7 @@ public class BukkitMCInventory implements MCInventory {
 	public String getTitle() {
 		InventoryHolder h = i.getHolder();
 		if(h instanceof Nameable) {
-			return ((Nameable) h).getCustomName();
+			return BukkitText.out(((Nameable) h).customName());
 		}
 		if(h instanceof BukkitMCVirtualInventoryHolder.VirtualHolder) {
 			return ((BukkitMCVirtualInventoryHolder.VirtualHolder) h).getTitle();

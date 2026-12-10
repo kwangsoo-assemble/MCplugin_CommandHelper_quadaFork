@@ -21,6 +21,7 @@ import com.laytonsmith.abstraction.bukkit.BukkitMCLocation;
 import com.laytonsmith.abstraction.bukkit.BukkitMCNamespacedKey;
 import com.laytonsmith.abstraction.bukkit.BukkitMCServer;
 import com.laytonsmith.abstraction.bukkit.BukkitMCWorld;
+import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.abstraction.bukkit.blocks.BukkitMCBlock;
 import com.laytonsmith.abstraction.bukkit.blocks.BukkitMCMaterial;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCFishHook;
@@ -76,7 +77,13 @@ import com.laytonsmith.abstraction.events.MCWorldChangedEvent;
 import com.laytonsmith.annotations.abstraction;
 import com.laytonsmith.core.Static;
 import io.papermc.paper.advancement.AdvancementDisplay;
+import io.papermc.paper.chat.ChatRenderer;
+import io.papermc.paper.event.player.AsyncChatEvent;
 import io.papermc.paper.event.player.PlayerStopUsingItemEvent;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.chat.SignedMessage;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextReplacementConfig;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -88,7 +95,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerBedEnterEvent;
 import org.bukkit.event.player.PlayerBedLeaveEvent;
@@ -123,7 +129,10 @@ import org.bukkit.util.Vector;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 public class BukkitPlayerEvents {
 
@@ -279,22 +288,22 @@ public class BukkitPlayerEvents {
 
 		@Override
 		public String getMessage() {
-			return e.getLeaveMessage();
+			return BukkitText.out(e.leaveMessage());
 		}
 
 		@Override
 		public void setMessage(String message) {
-			e.setLeaveMessage(message);
+			e.leaveMessage(BukkitText.in(message));
 		}
 
 		@Override
 		public String getReason() {
-			return e.getReason();
+			return BukkitText.out(e.reason());
 		}
 
 		@Override
 		public void setReason(String message) {
-			e.setReason(message);
+			e.reason(BukkitText.in(message));
 		}
 
 		@Override
@@ -438,12 +447,12 @@ public class BukkitPlayerEvents {
 
 		@Override
 		public String getKickMessage() {
-			return event.getKickMessage();
+			return BukkitText.out(event.kickMessage());
 		}
 
 		@Override
 		public void setKickMessage(String msg) {
-			event.setKickMessage(msg);
+			event.kickMessage(BukkitText.in(msg));
 		}
 
 		@Override
@@ -470,9 +479,15 @@ public class BukkitPlayerEvents {
 	@abstraction(type = Implementation.Type.BUKKIT)
 	public static class BukkitMCPlayerChatEvent extends BukkitMCPlayerEvent implements MCPlayerChatEvent {
 
-		AsyncPlayerChatEvent pce;
+		/**
+		 * What {@link #getFormat()} returns while no script has set a format: the vanilla chat look, with the
+		 * leading {@code <} escaped so the string reads as literal text when it is set back.
+		 */
+		public static final String DEFAULT_FORMAT = "\\<%1$s> %2$s";
 
-		public BukkitMCPlayerChatEvent(AsyncPlayerChatEvent event) {
+		AsyncChatEvent pce;
+
+		public BukkitMCPlayerChatEvent(AsyncChatEvent event) {
 			super(event);
 			pce = event;
 		}
@@ -483,47 +498,125 @@ public class BukkitPlayerEvents {
 		}
 
 		public static BukkitMCPlayerChatEvent _instantiate(MCPlayer player, String message, String format) {
-			AsyncPlayerChatEvent apce = new AsyncPlayerChatEvent(false, ((BukkitMCPlayer) player)._Player(), message,
-					new HashSet<>(Bukkit.getServer().getOnlinePlayers()));
-			apce.setFormat(format);
-			return new BukkitMCPlayerChatEvent(apce);
+			Component msg = message == null ? Component.empty() : BukkitText.in(message);
+			Set<Audience> viewers = new HashSet<>(Bukkit.getServer().getOnlinePlayers());
+			AsyncChatEvent ace = new AsyncChatEvent(false, ((BukkitMCPlayer) player)._Player(), viewers,
+					ChatRenderer.defaultRenderer(), msg, msg, SignedMessage.system(BukkitText.plain(msg), msg));
+			BukkitMCPlayerChatEvent ret = new BukkitMCPlayerChatEvent(ace);
+			ret.setFormat(format);
+			return ret;
 		}
 
 		@Override
 		public String getMessage() {
-			return pce.getMessage();
+			return BukkitText.out(pce.message());
 		}
 
 		@Override
 		public void setMessage(String message) {
-			pce.setMessage(message);
+			pce.message(BukkitText.in(message));
 		}
 
 		@Override
 		public List<MCPlayer> getRecipients() {
 			List<MCPlayer> players = new ArrayList<>();
-			for(Player p : pce.getRecipients()) {
-				players.add(new BukkitMCPlayer(p));
+			for(Audience a : pce.viewers()) {
+				if(a instanceof Player p) {
+					players.add(new BukkitMCPlayer(p));
+				}
 			}
 			return players;
 		}
 
 		@Override
 		public void setRecipients(List<MCPlayer> list) {
-			pce.getRecipients().clear();
+			// only players are replaced; the console and other non-player viewers keep receiving the message
+			pce.viewers().removeIf(a -> a instanceof Player);
 			for(MCPlayer p : list) {
-				pce.getRecipients().add(((BukkitMCPlayer) p)._Player());
+				pce.viewers().add(((BukkitMCPlayer) p)._Player());
 			}
 		}
 
 		@Override
 		public String getFormat() {
-			return pce.getFormat();
+			if(pce.renderer() instanceof FormatRenderer fr) {
+				return fr.format;
+			}
+			return DEFAULT_FORMAT;
 		}
 
+		/**
+		 * Replaces the chat renderer with one built from a printf-style format: {@code %1$s} is the sender's
+		 * display name and {@code %2$s} the message (plain {@code %s} counts up from 1, {@code %%} is a percent
+		 * sign and {@code %n} a line break). Anything else throws, like the Bukkit setter did.
+		 */
 		@Override
 		public void setFormat(String format) {
-			pce.setFormat(format);
+			pce.renderer(new FormatRenderer(format));
+		}
+
+		/**
+		 * Renders chat from a format string. The format is parsed once as MethodScript text with markers where the
+		 * name and message go, so tags may span them (e.g. {@code <gray>[%1$s]</gray> %2$s}); the markers are then
+		 * swapped for the components on each render.
+		 */
+		static final class FormatRenderer implements ChatRenderer {
+
+			private static final String NAME = "\u00001\u0000";
+			private static final String MESSAGE = "\u00002\u0000";
+			private static final Pattern MARKER = Pattern.compile("\u0000([12])\u0000");
+
+			private final String format;
+			private final Component template;
+
+			FormatRenderer(String format) {
+				Objects.requireNonNull(format, "format");
+				StringBuilder b = new StringBuilder(format.length());
+				int next = 1;
+				int len = format.length();
+				for(int i = 0; i < len; i++) {
+					char c = format.charAt(i);
+					if(c != '%') {
+						b.append(c);
+						continue;
+					}
+					char k = i + 1 < len ? format.charAt(i + 1) : 0;
+					int arg;
+					if(k == '%') {
+						b.append('%');
+						i++;
+						continue;
+					} else if(k == 'n') {
+						b.append('\n');
+						i++;
+						continue;
+					} else if(k == 's') {
+						arg = next++;
+						i++;
+					} else if((k == '1' || k == '2') && i + 3 < len && format.charAt(i + 2) == '$'
+							&& format.charAt(i + 3) == 's') {
+						arg = k - '0';
+						i += 3;
+					} else {
+						throw new IllegalArgumentException("Unsupported format specifier at index " + i + " in: "
+								+ format);
+					}
+					if(arg > 2) {
+						throw new IllegalArgumentException("Too many %s in: " + format);
+					}
+					b.append(arg == 1 ? NAME : MESSAGE);
+				}
+				this.format = format;
+				this.template = BukkitText.in(b.toString());
+			}
+
+			@Override
+			public Component render(Player source, Component sourceDisplayName, Component message, Audience viewer) {
+				return template.replaceText(TextReplacementConfig.builder()
+						.match(MARKER)
+						.replacement((match, builder) -> "1".equals(match.group(1)) ? sourceDisplayName : message)
+						.build());
+			}
 		}
 	}
 
@@ -538,17 +631,18 @@ public class BukkitPlayerEvents {
 		}
 
 		public static BukkitMCPlayerQuitEvent _instantiate(MCPlayer player, String message) {
-			return new BukkitMCPlayerQuitEvent(new PlayerQuitEvent(((BukkitMCPlayer) player)._Player(), message));
+			return new BukkitMCPlayerQuitEvent(new PlayerQuitEvent(((BukkitMCPlayer) player)._Player(),
+					BukkitText.in(message)));
 		}
 
 		@Override
 		public String getMessage() {
-			return pce.getQuitMessage();
+			return BukkitText.out(pce.quitMessage());
 		}
 
 		@Override
 		public void setMessage(String message) {
-			pce.setQuitMessage(message);
+			pce.quitMessage(BukkitText.in(message));
 		}
 	}
 
@@ -564,16 +658,16 @@ public class BukkitPlayerEvents {
 
 		@Override
 		public String getJoinMessage() {
-			return pje.getJoinMessage();
+			return BukkitText.out(pje.joinMessage());
 		}
 
 		@Override
 		public void setJoinMessage(String message) {
-			pje.setJoinMessage(message);
+			pje.joinMessage(BukkitText.in(message));
 		}
 
 		public static PlayerJoinEvent _instantiate(MCPlayer player, String message) {
-			return new PlayerJoinEvent(((BukkitMCPlayer) player)._Player(), message);
+			return new PlayerJoinEvent(((BukkitMCPlayer) player)._Player(), BukkitText.in(message));
 		}
 	}
 
@@ -687,8 +781,10 @@ public class BukkitPlayerEvents {
 				int droppedExp, String deathMessage) {
 			List<ItemStack> drops = new ArrayList<>();
 
-			return new BukkitMCPlayerDeathEvent(new PlayerDeathEvent(((BukkitMCPlayer) entity)._Player(),
-					DamageSource.builder(DamageType.GENERIC).build(), drops, droppedExp, deathMessage));
+			PlayerDeathEvent pde = new PlayerDeathEvent(((BukkitMCPlayer) entity)._Player(),
+					DamageSource.builder(DamageType.GENERIC).build(), drops, droppedExp, (String) null);
+			pde.deathMessage(BukkitText.in(deathMessage));
+			return new BukkitMCPlayerDeathEvent(pde);
 		}
 
 		@Override
@@ -703,12 +799,12 @@ public class BukkitPlayerEvents {
 
 		@Override
 		public String getDeathMessage() {
-			return pde.getDeathMessage();
+			return BukkitText.out(pde.deathMessage());
 		}
 
 		@Override
 		public void setDeathMessage(String nval) {
-			pde.setDeathMessage(nval);
+			pde.deathMessage(BukkitText.in(nval));
 		}
 
 		@Override

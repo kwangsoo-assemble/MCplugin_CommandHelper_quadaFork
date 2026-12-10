@@ -2,7 +2,9 @@ package com.laytonsmith.abstraction.bukkit;
 
 import com.laytonsmith.abstraction.AbstractionObject;
 import com.laytonsmith.abstraction.MCBookMeta;
+import java.util.Arrays;
 import java.util.List;
+import net.kyori.adventure.text.Component;
 import org.bukkit.inventory.meta.BookMeta;
 
 public class BukkitMCBookMeta extends BukkitMCItemMeta implements MCBookMeta {
@@ -40,17 +42,17 @@ public class BukkitMCBookMeta extends BukkitMCItemMeta implements MCBookMeta {
 
 	@Override
 	public String getTitle() {
-		return bm.getTitle();
+		return BukkitText.out(bm.title());
 	}
 
 	@Override
 	public String getAuthor() {
-		return bm.getAuthor();
+		return BukkitText.out(bm.author());
 	}
 
 	@Override
 	public List<String> getPages() {
-		return bm.getPages();
+		return BukkitText.out(bm.pages());
 	}
 
 	@Override
@@ -60,27 +62,33 @@ public class BukkitMCBookMeta extends BukkitMCItemMeta implements MCBookMeta {
 
 	@Override
 	public void addPage(String... pages) {
-		bm.addPage(pages);
+		bm.addPages(BukkitText.in(Arrays.asList(pages)).toArray(new Component[0]));
 	}
 
 	@Override
 	public boolean setTitle(String title) {
-		return bm.setTitle(title);
+		// the Bukkit setter returned false and left the title unset when it was too long
+		try {
+			bm.title(BukkitText.in(title));
+		} catch (IllegalArgumentException ex) {
+			return false;
+		}
+		return title == null || bm.hasTitle();
 	}
 
 	@Override
 	public void setAuthor(String author) {
-		bm.setAuthor(author);
+		bm.author(BukkitText.in(author));
 	}
 
 	@Override
 	public void setPages(List<String> pages) {
-		bm.setPages(pages);
+		bm.pages(BukkitText.in(pages));
 	}
 
 	@Override
 	public void setPages(String... pages) {
-		bm.setPages(pages);
+		bm.pages(BukkitText.in(Arrays.asList(pages)));
 	}
 
 	@Override

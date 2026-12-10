@@ -5,6 +5,7 @@ import com.laytonsmith.abstraction.MCInventory;
 import com.laytonsmith.abstraction.MCMerchant;
 import com.laytonsmith.abstraction.bukkit.BukkitMCInventory;
 import com.laytonsmith.abstraction.bukkit.BukkitMCMerchant;
+import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.abstraction.entities.MCVillager;
 import com.laytonsmith.abstraction.enums.MCProfession;
 import com.laytonsmith.abstraction.enums.bukkit.BukkitMCProfession;
@@ -59,7 +60,8 @@ public class BukkitMCVillager extends BukkitMCTrader implements MCVillager {
 	@Override
 	public MCMerchant asMerchant() {
 		Villager villager = getHandle();
-		String title = villager.getCustomName() == null ? getHandle().getProfession().name() : villager.getCustomName();
+		String title = villager.customName() == null ? getHandle().getProfession().name()
+				: BukkitText.out(villager.customName());
 		return new BukkitMCMerchant(villager, title);
 	}
 

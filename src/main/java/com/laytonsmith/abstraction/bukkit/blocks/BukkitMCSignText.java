@@ -1,6 +1,7 @@
 package com.laytonsmith.abstraction.bukkit.blocks;
 
 import com.laytonsmith.abstraction.blocks.MCSignText;
+import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.abstraction.enums.MCDyeColor;
 import com.laytonsmith.abstraction.enums.bukkit.BukkitMCDyeColor;
 import org.bukkit.block.sign.SignSide;
@@ -20,17 +21,17 @@ public class BukkitMCSignText implements MCSignText {
 
 	@Override
 	public String[] getLines() {
-		return ss.getLines();
+		return BukkitText.out(ss.lines()).toArray(new String[0]);
 	}
 
 	@Override
 	public void setLine(int i, String line1) {
-		ss.setLine(i, line1);
+		ss.line(i, BukkitText.in(line1));
 	}
 
 	@Override
 	public String getLine(int i) {
-		return ss.getLine(i);
+		return BukkitText.out(ss.line(i));
 	}
 
 	@Override

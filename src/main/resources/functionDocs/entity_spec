@@ -1,5 +1,17 @@
 array {entityID} Returns an associative array containing all the data of the given entity that are too specific to have its own function. ----
 
+Entity types are named as in vanilla (SNOW_GOLEM, ITEM, TNT, MOOSHROOM ...). The old CommandHelper names in brackets
+are still accepted wherever an entity type is given, as are lowercase names (snow_golem, minecraft:snow_golem).
+
+Next to the old keys, the array also has '''vanilla-name keys''' (snake_case, as in the entity's NBT or data
+components). They are listed in the second table below. set_entity_spec() applies them after the old keys, so when
+both an old key and its vanilla key are given, the vanilla key wins.
+* Values that data packs, resource packs or plugins can add (cat, wolf, pig, cow, chicken, frog and zombie nautilus
+variants, sound variants, paintings) are returned as the full key ('minecraft:tabby', 'mypack:spotted'). They are
+accepted as 'tabby', 'minecraft:tabby', 'mypack:spotted' or the old uppercase name ('TABBY', 'MYPACK__SPOTTED').
+* Values that cannot be extended (fox, horse, llama, mooshroom, parrot, rabbit, salmon, axolotl variants, villager
+types, colors, states) are uppercase names.
+
 {| width="80%" cellspacing="1" cellpadding="1" border="1" class="wikitable"
 |-
 ! scope="col" width="10%" | Entity type
@@ -67,7 +79,7 @@ without knowing the rotations on the other axis or of other body parts beforehan
 |-
 | CAT
 |
-* %KEY_CAT_TYPE%: The type of the cat. (can be %CAT_TYPE%)
+* %KEY_CAT_TYPE%: The type of the cat. (can be %CAT_TYPE%, or a data pack variant as MYPACK__NAME or mypack:name; see variant below)
 * %KEY_GENERIC_SITTING%: Whether or not the cat is sitting.
 |-
 | CREEPER
@@ -89,7 +101,7 @@ without knowing the rotations on the other axis or of other body parts beforehan
 * %KEY_HORSE_MAXDOMESTICATION%: The maximum domestication level of the horse.
 * %KEY_HORSE_SADDLE%: An item pertaining to the saddle a horse has put on. Can be anything.
 |-
-| DROPPED_ITEM
+| ITEM (DROPPED_ITEM)
 | 
 * %KEY_DROPPED_ITEM_ITEMSTACK%: An array representing the item.
 * %KEY_DROPPED_ITEM_PICKUPDELAY%: The delay before the item is available to be picked up.
@@ -97,7 +109,7 @@ without knowing the rotations on the other axis or of other body parts beforehan
 * %KEY_DROPPED_ITEM_THROWER%: The UUID of the entity that threw this item, or null.
 * %KEY_DROPPED_ITEM_DESPAWN%: Whether or not the item will despawn after a time. (modifiable in MC 1.18.2+)
 |-
-| ENDER_CRYSTAL
+| END_CRYSTAL (ENDER_CRYSTAL)
 |
 * %KEY_ENDERCRYSTAL_BASE%: If the EnderCrystal base is showing or not.
 * %KEY_ENDERCRYSTAL_BEAMTARGET%: The location the EnderCrystal beam is targeting, or null if there's no target.
@@ -106,7 +118,7 @@ without knowing the rotations on the other axis or of other body parts beforehan
 |
 * %KEY_ENDERDRAGON_PHASE%: What AI phase the EnderDragon is in. (can be %ENDERDRAGON_PHASE%)
 |-
-| ENDER_EYE
+| EYE_OF_ENDER (ENDER_EYE)
 |
 * %KEY_ENDEREYE_DESPAWNTICKS%: The number of ticks counted until despawn. (will despawn after 80 ticks)
 * %KEY_ENDEREYE_DROP%: Whether or not the EnderEye will drop an item on despawn.
@@ -135,7 +147,7 @@ without knowing the rotations on the other axis or of other body parts beforehan
 | 
 * %KEY_FIREBALL_DIRECTION%: The direction the fireball is heading toward.
 |-
-| FIREWORK
+| FIREWORK_ROCKET (FIREWORK)
 | 
 * %KEY_FIREWORK_STRENGTH%: The firework rocket's flight time.
 * %KEY_FIREWORK_EFFECTS%: An array of firework effect arrays. (see {{function|launch_firework}})
@@ -149,7 +161,7 @@ without knowing the rotations on the other axis or of other body parts beforehan
 |-
 | FROG
 |
-* %KEY_FROG_TYPE%: The type of frog. (can be %FROG_TYPE%)
+* %KEY_FROG_TYPE% (also a data pack variant as MYPACK__NAME or mypack:name): The type of frog. (can be %FROG_TYPE%)
 |-
 | GOAT
 |
@@ -196,7 +208,7 @@ without knowing the rotations on the other axis or of other body parts beforehan
 * %KEY_HORSE_COLOR%: The llama's color (can be %LLAMA_COLOR%).
 * %KEY_HORSE_SADDLE%: An item pertaining to the saddle a horse has put on. Can be anything.
 |-
-| LIGHTNING
+| LIGHTNING_BOLT (LIGHTNING)
 | 
 * %KEY_LIGHTNING_EFFECT%: Whether the strike is an effect that does no damage. Not editable.
 |-
@@ -208,19 +220,19 @@ without knowing the rotations on the other axis or of other body parts beforehan
 |
 * %KEY_MANNEQUIN_IMMOVABLE%: Whether the mannequin cannot be moved.
 |-
-| MINECART, MINECART_FURNACE, MINECART_HOPPER, MINECART_MOB_SPAWNER, MINECART_TNT
+| MINECART, FURNACE_MINECART, HOPPER_MINECART, SPAWNER_MINECART, TNT_MINECART
 |
 * %KEY_MINECART_BLOCK%: The material name of the block being displayed.
 * %KEY_MINECART_OFFSET%: The offset of the block being displayed.
 |-
-| MINECART_COMMAND
+| COMMAND_BLOCK_MINECART (MINECART_COMMAND)
 | 
 * %KEY_MINECART_COMMAND_COMMAND%: The command that the command minecart will run when activated.
 * %KEY_MINECART_COMMAND_CUSTOMNAME%: The name of the command minecart.
 * %KEY_MINECART_BLOCK%: The material name of the block being displayed.
 * %KEY_MINECART_OFFSET%: The offset of the block being displayed.
 |- 
-| MUSHROOM_COW
+| MOOSHROOM (MUSHROOM_COW)
 | 
 * %KEY_MUSHROOM_COW_TYPE%: The type of mushroom cow. (can be %MUSHROOM_COW_TYPE%).
 |-
@@ -260,7 +272,7 @@ without knowing the rotations on the other axis or of other body parts beforehan
 * %KEY_GENERIC_BABY%: Whether the piglin is a baby.
 * %KEY_PIGLIN_ZOMBIFICATION_IMMUNE%: Whether the piglin is immune to zombification in the overworld.
 |- 
-| PRIMED_TNT
+| TNT (PRIMED_TNT)
 | 
 * %KEY_PRIMED_TNT_FUSETICKS%: The number of ticks until the explosion.
 * %KEY_PRIMED_TNT_SOURCE%: The source of the primed TNT.
@@ -301,7 +313,7 @@ without knowing the rotations on the other axis or of other body parts beforehan
 | 
 * %KEY_CUBE_SIZE%: The size of the slime. Must be an integer (0 - 126) where 1 is small, 2 is medium, and 4 is large.
 |-
-| SNOWMAN
+| SNOW_GOLEM (SNOWMAN)
 | 
 * %KEY_SNOWMAN_DERP%: With derp mode set to true the snowman wears no pumpkin
 |-
@@ -387,4 +399,279 @@ See {{function|get_mob_equipment}} body slot for stored block.
 * %KEY_ZOMBIFIED_PIGLIN_ANGRY%: Whether the zombified piglin is angry.
 * %KEY_GENERIC_BABY%: Whether the zombified piglin is a baby.
 * %KEY_ZOMBIE_BREAK_DOORS%: Whether the zombified piglin can break doors. (MC 1.19+)
+|}
+
+Vanilla-name keys. A mob also has the keys of every group it belongs to (for example a husk has the "Every mob" and
+"Zombies" keys).
+
+{| width="80%" cellspacing="1" cellpadding="1" border="1" class="wikitable"
+|-
+! scope="col" width="10%" | Entity type
+! scope="col" width="70%" | Data
+|-
+| Every mob
+|
+* left_handed: Whether the mob uses its left hand. (boolean)
+* aggressive: Whether the mob is in its aggressive pose (for example raised arms). (boolean)
+|-
+| Horses (HORSE, DONKEY, MULE, LLAMA, TRADER_LLAMA, SKELETON_HORSE, ZOMBIE_HORSE, CAMEL, CAMEL_HUSK)
+|
+* temper: The vanilla name of %KEY_HORSE_DOMESTICATION%. (int)
+* rearing: Whether the horse is rearing. (boolean)
+* eating_grass: Whether the horse is eating grass. (boolean)
+|-
+| DONKEY, MULE, LLAMA, TRADER_LLAMA
+|
+* chested_horse: The vanilla name of %KEY_HORSE_CHEST%. (boolean)
+|-
+| Zombies (ZOMBIE, HUSK, DROWNED, ZOMBIE_VILLAGER, ZOMBIFIED_PIGLIN, FROSTBITE)
+|
+* is_baby: Whether the zombie is a baby. (boolean)
+* can_break_doors: The vanilla name of %KEY_ZOMBIE_BREAK_DOORS%. (boolean)
+* arms_raised: Whether the zombie holds its arms up. (boolean)
+|-
+| PIGLIN, PIGLIN_BRUTE
+|
+* is_baby: Whether the piglin is a baby. (boolean)
+* immune_to_zombification: Whether the piglin does not turn into a zombified piglin in the overworld. (boolean)
+|-
+| Raiders (PILLAGER, VINDICATOR, EVOKER, ILLUSIONER, WITCH, RAVAGER)
+|
+* celebrating: Whether the raider is celebrating (the raid victory animation). (boolean)
+* patrol_leader: Whether the raider is a patrol leader. (boolean)
+|-
+| EVOKER, ILLUSIONER
+|
+* spell: The spell being cast. (NONE, SUMMON_VEX, FANGS, WOLOLO, DISAPPEAR or BLINDNESS)
+|-
+| ALLAY
+|
+* can_duplicate: Whether the allay can duplicate. (boolean)
+* duplication_cooldown: The ticks until the allay can duplicate again. (int)
+* dancing: Whether the allay is dancing. (boolean)
+|-
+| ARMADILLO
+|
+* state: IDLE, ROLLING, SCARED or UNROLLING. Setting ROLLING or SCARED rolls it up, IDLE or UNROLLING rolls it out.
+|-
+| AXOLOTL
+|
+* variant: The vanilla name of %KEY_AXOLOTL_TYPE%. (uppercase)
+* playing_dead: Whether the axolotl is playing dead. (boolean)
+|-
+| BAT
+|
+* awake: Whether the bat is flying (false: hanging upside down). (boolean)
+|-
+| BEE
+|
+* has_nectar: The vanilla name of %KEY_BEE_NECTAR%. (boolean)
+* has_stung: The vanilla name of %KEY_BEE_STUNG%. (boolean)
+|-
+| BOGGED
+|
+* sheared: Whether the bogged has been sheared. (boolean)
+|-
+| CAMEL, CAMEL_HUSK
+|
+* dashing: Whether the camel is dashing. (boolean)
+* sitting: Whether the camel is sitting. (boolean)
+|-
+| CAT
+|
+* variant: The cat variant. (data pack key, eg. 'minecraft:tabby')
+* sound_variant: The cat sound variant. (data pack key, eg. 'minecraft:classic')
+* collar_color: The collar color. (uppercase dye color)
+* lying_down: Whether the cat is lying down. (boolean)
+* head_up: Whether the cat has its head up. (boolean)
+|-
+| CHICKEN
+|
+* variant: The chicken variant. (data pack key, eg. 'minecraft:temperate')
+* sound_variant: The chicken sound variant. (data pack key)
+* egg_lay_time: The ticks until the chicken lays an egg. (int)
+* is_chicken_jockey: Whether the chicken is ridden by a baby zombie jockey. (boolean)
+|-
+| COPPER_GOLEM
+|
+* weather_state: UNAFFECTED, EXPOSED, WEATHERED or OXIDIZED.
+* golem_state: IDLE, GETTING_ITEM, GETTING_NO_ITEM, DROPPING_ITEM or DROPPING_NO_ITEM.
+* next_weather_age: The game time when the golem oxidizes further, -1 if not set, -2 if waxed. (int)
+|-
+| COW
+|
+* variant: The cow variant. (data pack key, eg. 'minecraft:temperate')
+* sound_variant: The cow sound variant. (data pack key)
+|-
+| CREAKING
+|
+* active: Whether the creaking is active. (boolean, read only)
+|-
+| CREEPER
+|
+* ignited: Whether the creeper has been ignited (flint and steel). (boolean)
+|-
+| DOLPHIN
+|
+* got_fish: Whether the dolphin has been given a fish. (boolean)
+* moistness: The ticks the dolphin can stay out of water. (int)
+|-
+| ENDERMAN
+|
+* screaming: Whether the enderman is screaming. (boolean)
+|-
+| ENDERMITE
+|
+* lifetime: The ticks the endermite has lived (it despawns at 2400). (int)
+* player_spawned: Whether the endermite was spawned by an ender pearl. (boolean)
+|-
+| FOX
+|
+* variant: The vanilla name of %KEY_FOX_TYPE%. (uppercase)
+* sleeping, interested, faceplanted, leaping, defending: The fox's poses. (boolean)
+|-
+| FROG
+|
+* variant: The frog variant. (data pack key, eg. 'minecraft:temperate')
+|-
+| GHAST
+|
+* charging: Whether the ghast shows its shooting face. (boolean)
+* explosion_power: The explosion power of its fireballs. (int)
+|-
+| GLOW_SQUID
+|
+* dark_ticks_remaining: The ticks the glow squid stays dark. (int)
+|-
+| GOAT
+|
+* has_left_horn, has_right_horn: Whether the goat has that horn. (boolean)
+|-
+| HOGLIN
+|
+* immune_to_zombification: Whether the hoglin does not turn into a zoglin in the overworld. (boolean)
+* cannot_be_hunted: Whether piglins do not hunt this hoglin. (boolean)
+|-
+| HORSE
+|
+* variant: The vanilla name of %KEY_HORSE_COLOR%. (uppercase)
+* markings: The vanilla name of %KEY_HORSE_STYLE%. (uppercase)
+|-
+| LLAMA, TRADER_LLAMA
+|
+* variant: The vanilla name of %KEY_HORSE_COLOR%. (uppercase)
+* strength: The llama's strength, which sets its chest size. (int 1 to 5)
+|-
+| MOOSHROOM
+|
+* variant: The vanilla name of %KEY_MUSHROOM_COW_TYPE%. (uppercase)
+|-
+| OCELOT
+|
+* trusting: Whether the ocelot trusts players. (boolean)
+|-
+| PAINTING
+|
+* variant: The painting variant. (data pack key, eg. 'minecraft:kebab') Setting it ignores whether the painting
+fits; %KEY_PAINTING_ART% does not.
+|-
+| PARROT
+|
+* variant: The vanilla name of %KEY_PARROT_TYPE%. (uppercase)
+|-
+| PIG
+|
+* variant: The pig variant. (data pack key, eg. 'minecraft:temperate')
+* sound_variant: The pig sound variant. (data pack key)
+|-
+| PIGLIN
+|
+* dancing: Whether the piglin is dancing. (boolean)
+* charging_crossbow: Whether the piglin is charging its crossbow. (boolean)
+* cannot_hunt: Whether the piglin does not hunt hoglins. (boolean)
+|-
+| POLAR_BEAR
+|
+* standing: Whether the polar bear stands up. (boolean)
+|-
+| RABBIT
+|
+* variant: The vanilla name of %KEY_RABBIT_TYPE%. (uppercase)
+|-
+| RAVAGER
+|
+* attack_tick, stun_tick, roar_tick: The ticks left of the attack, stunned and roar animations. (int)
+|-
+| SALMON
+|
+* variant: The vanilla name of %KEY_SALMON_TYPE%. (uppercase)
+|-
+| SHULKER
+|
+* peek: How far the shell is open. (double from 0.0 to 1.0)
+* attach_face: The block face the shulker is attached to. (uppercase, eg. DOWN)
+|-
+| SKELETON
+|
+* stray_conversion_time: The ticks until the skeleton turns into a stray, -1 if not converting. (int)
+|-
+| SNIFFER
+|
+* state: IDLING, FEELING_HAPPY, SCENTING, SNIFFING, SEARCHING, DIGGING or RISING. Its AI may change it again.
+|-
+| SNOW_GOLEM
+|
+* pumpkin: Whether the snow golem wears its pumpkin (the opposite of %KEY_SNOWMAN_DERP%). (boolean)
+|-
+| STRIDER
+|
+* shivering: Whether the strider is shivering. (boolean)
+|-
+| TADPOLE
+|
+* age: The tadpole's age in ticks (it becomes a frog at 24000). (int)
+* age_lock: Whether the tadpole stops aging. (boolean)
+|-
+| TROPICAL_FISH
+|
+* base_color: The vanilla name of %KEY_TROPICALFISH_COLOR%. (uppercase)
+* pattern_color: The vanilla name of %KEY_TROPICALFISH_PATTERNCOLOR%. (uppercase)
+|-
+| TURTLE
+|
+* has_egg: Whether the turtle carries an egg. (boolean)
+* home_pos: The location array of the turtle's home beach.
+|-
+| VILLAGER, ZOMBIE_VILLAGER
+|
+* villager_type: The biome type of the villager. (uppercase, eg. PLAINS, DESERT, TAIGA)
+|-
+| VINDICATOR
+|
+* johnny: Whether the vindicator attacks every mob. (boolean)
+|-
+| WANDERING_TRADER
+|
+* despawn_delay: The ticks until the trader despawns. (int)
+* can_drink_potion, can_drink_milk: Whether the trader drinks invisibility potions or milk. (boolean)
+|-
+| WARDEN
+|
+* anger: The highest anger level of the warden. (int, read only)
+* anger_level: CALM, AGITATED or ANGRY. (read only)
+|-
+| WITHER
+|
+* invul: The ticks left of the wither's spawn (invulnerable) phase. (int)
+|-
+| WOLF
+|
+* %KEY_WOLF_TYPE% also accepts and returns a data pack variant (MYPACK__NAME).
+* variant: The wolf variant. (data pack key, eg. 'minecraft:pale')
+* sound_variant: The wolf sound variant. (data pack key, eg. 'minecraft:classic')
+* collar_color: The collar color. (uppercase dye color)
+|-
+| ZOMBIE_NAUTILUS
+|
+* variant: The zombie nautilus variant. (data pack key)
 |}

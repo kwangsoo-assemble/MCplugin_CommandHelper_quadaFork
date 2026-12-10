@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -44,10 +45,61 @@ public abstract class MCEntityType<Concrete> extends DynamicEnum<MCEntityType.MC
 		return wrapperClass;
 	}
 
+	/**
+	 * Old CommandHelper entity type names whose spelling differs from the vanilla name. They are still accepted when
+	 * a script gives an entity type, but entity types are always returned with the vanilla name.
+	 */
+	private static final Map<String, String> LEGACY_NAMES = Map.ofEntries(
+			Map.entry("DROPPED_ITEM", "ITEM"),
+			Map.entry("ENDER_CRYSTAL", "END_CRYSTAL"),
+			Map.entry("ENDER_EYE", "EYE_OF_ENDER"),
+			Map.entry("ENDER_SIGNAL", "EYE_OF_ENDER"),
+			Map.entry("FIREWORK", "FIREWORK_ROCKET"),
+			Map.entry("FISHING_HOOK", "FISHING_BOBBER"),
+			Map.entry("LEASH_HITCH", "LEASH_KNOT"),
+			Map.entry("LIGHTNING", "LIGHTNING_BOLT"),
+			Map.entry("MINECART_CHEST", "CHEST_MINECART"),
+			Map.entry("MINECART_COMMAND", "COMMAND_BLOCK_MINECART"),
+			Map.entry("MINECART_FURNACE", "FURNACE_MINECART"),
+			Map.entry("MINECART_HOPPER", "HOPPER_MINECART"),
+			Map.entry("MINECART_MOB_SPAWNER", "SPAWNER_MINECART"),
+			Map.entry("MINECART_TNT", "TNT_MINECART"),
+			Map.entry("MUSHROOM_COW", "MOOSHROOM"),
+			Map.entry("PRIMED_TNT", "TNT"),
+			Map.entry("SNOWMAN", "SNOW_GOLEM"),
+			Map.entry("THROWN_EXP_BOTTLE", "EXPERIENCE_BOTTLE"));
+
+	/**
+	 * @return The old CommandHelper names (key) and the vanilla names that replaced them (value)
+	 */
+	public static Map<String, String> legacyNames() {
+		return LEGACY_NAMES;
+	}
+
+	/**
+	 * Turns a script value into an entity type name: {@code snow_golem}, {@code minecraft:snow_golem},
+	 * {@code SNOW_GOLEM} and the old name {@code SNOWMAN} all become {@code SNOW_GOLEM}.
+	 */
+	public static String normalizeName(String test) {
+		if(test == null) {
+			return null;
+		}
+		String name = test.trim();
+		if(name.regionMatches(true, 0, "minecraft:", 0, 10)) {
+			name = name.substring(10);
+		}
+		name = name.toUpperCase(Locale.ROOT);
+		return LEGACY_NAMES.getOrDefault(name, name);
+	}
+
 	public static MCEntityType valueOf(String test) throws IllegalArgumentException {
-		MCEntityType ret = MAP.get(test);
+		MCEntityType ret = test == null ? null : MAP.get(test);
+		if(ret == null && test != null) {
+			test = normalizeName(test);
+			ret = MAP.get(test);
+		}
 		if(ret == null) {
-			switch(test) {
+			switch(String.valueOf(test)) {
 				case "TIPPED_ARROW":
 					MSLog.GetLogger().e(MSLog.Tags.GENERAL,
 							"TIPPED_ARROW entity type was removed in 1.14. Converted to ARROW.",
@@ -185,24 +237,24 @@ public abstract class MCEntityType<Concrete> extends DynamicEnum<MCEntityType.MC
 		CUSHION(true, MCVersion.MC26_3),
 		DOLPHIN,
 		DRAGON_FIREBALL,
-		DROPPED_ITEM,
+		ITEM,
 		DROWNED,
 		DONKEY,
 		EGG,
 		ELDER_GUARDIAN,
 		ENDERMAN,
 		ENDERMITE,
-		ENDER_CRYSTAL,
+		END_CRYSTAL,
 		ENDER_DRAGON,
-		ENDER_EYE,
+		EYE_OF_ENDER,
 		ENDER_PEARL,
 		EVOKER,
 		EVOKER_FANGS,
 		EXPERIENCE_ORB,
 		FALLING_BLOCK,
 		FIREBALL,
-		FIREWORK,
-		FISHING_HOOK(false),
+		FIREWORK_ROCKET,
+		FISHING_BOBBER(false),
 		FOX(true, MCVersion.MC1_14),
 		FROG(true, MCVersion.MC1_19),
 		FROSTBITE(true, MCVersion.MC26_4),
@@ -224,21 +276,21 @@ public abstract class MCEntityType<Concrete> extends DynamicEnum<MCEntityType.MC
 		ITEM_FRAME,
 		LLAMA,
 		LLAMA_SPIT,
-		LEASH_HITCH,
-		LIGHTNING,
+		LEASH_KNOT,
+		LIGHTNING_BOLT,
 		LINGERING_POTION(true, MCVersion.MC1_21_5),
 		MAGMA_CUBE,
 		MANNEQUIN(true, MCVersion.MC1_21_9),
 		MARKER(true, MCVersion.MC1_17),
 		MINECART,
-		MINECART_CHEST,
-		MINECART_COMMAND,
-		MINECART_FURNACE,
-		MINECART_HOPPER,
-		MINECART_MOB_SPAWNER,
-		MINECART_TNT,
+		CHEST_MINECART,
+		COMMAND_BLOCK_MINECART,
+		FURNACE_MINECART,
+		HOPPER_MINECART,
+		SPAWNER_MINECART,
+		TNT_MINECART,
 		MULE,
-		MUSHROOM_COW,
+		MOOSHROOM,
 		NAUTILUS(true, MCVersion.MC1_21_11),
 		OCELOT,
 		OMINOUS_ITEM_SPAWNER(true, MCVersion.MC1_20_6),
@@ -253,7 +305,7 @@ public abstract class MCEntityType<Concrete> extends DynamicEnum<MCEntityType.MC
 		PILLAGER(true, MCVersion.MC1_14),
 		PLAYER(false),
 		POLAR_BEAR,
-		PRIMED_TNT,
+		TNT,
 		PUFFERFISH,
 		RABBIT,
 		RAVAGER(true, MCVersion.MC1_14),
@@ -268,7 +320,7 @@ public abstract class MCEntityType<Concrete> extends DynamicEnum<MCEntityType.MC
 		SMALL_FIREBALL,
 		SNIFFER(true, MCVersion.MC1_19_4),
 		SNOWBALL,
-		SNOWMAN,
+		SNOW_GOLEM,
 		SQUID,
 		SPECTRAL_ARROW,
 		SPIDER,
@@ -278,7 +330,7 @@ public abstract class MCEntityType<Concrete> extends DynamicEnum<MCEntityType.MC
 		SULFUR_CUBE(true, MCVersion.MC26_2),
 		TADPOLE(true, MCVersion.MC1_19),
 		TEXT_DISPLAY(true, MCVersion.MC1_19_4),
-		THROWN_EXP_BOTTLE,
+		EXPERIENCE_BOTTLE,
 		TRADER_LLAMA(true, MCVersion.MC1_14),
 		TRIDENT,
 		TROPICAL_FISH,
@@ -352,6 +404,34 @@ public abstract class MCEntityType<Concrete> extends DynamicEnum<MCEntityType.MC
 
 		public boolean existsIn(MCVersion version) {
 			return version.gte(from) && version.lte(to);
+		}
+
+		/**
+		 * Like {@link #valueOf(String)}, but also accepts lowercase names, a {@code minecraft:} prefix and the old
+		 * CommandHelper names ({@code SNOWMAN} for {@code SNOW_GOLEM}).
+		 *
+		 * @throws IllegalArgumentException if there is no such entity type
+		 */
+		public static MCVanillaEntityType fromName(String name) throws IllegalArgumentException {
+			if(name == null) {
+				throw new IllegalArgumentException("Unknown entity type: null");
+			}
+			return valueOf(normalizeName(name));
+		}
+
+		/**
+		 * @return The name Bukkit used for this type before 1.20.5, when it still used the old names
+		 */
+		public String oldBukkitName() {
+			if(this == EYE_OF_ENDER) {
+				return "ENDER_SIGNAL";
+			}
+			for(Map.Entry<String, String> e : LEGACY_NAMES.entrySet()) {
+				if(e.getValue().equals(name()) && !e.getKey().equals("ENDER_EYE")) {
+					return e.getKey();
+				}
+			}
+			return name();
 		}
 	}
 }

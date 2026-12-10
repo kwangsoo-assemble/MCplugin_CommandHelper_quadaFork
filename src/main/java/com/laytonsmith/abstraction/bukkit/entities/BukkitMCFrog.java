@@ -30,7 +30,14 @@ public class BukkitMCFrog extends BukkitMCAnimal implements MCFrog {
 	public MCFrogType getFrogType() {
 		// changed from enum to interface in 1.21
 		NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, f.getVariant(), "getKey");
-		return MCFrogType.valueOf(key.getKey().toUpperCase(Locale.ROOT));
+		if(!NamespacedKey.MINECRAFT.equals(key.getNamespace())) {
+			return null; // a data pack variant: entity_spec gives it as MYPACK__NAME / mypack:name
+		}
+		try {
+			return MCFrogType.valueOf(key.getKey().toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException ex) {
+			return null;
+		}
 	}
 
 	@Override

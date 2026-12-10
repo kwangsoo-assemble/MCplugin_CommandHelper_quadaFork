@@ -6,6 +6,8 @@ import com.laytonsmith.abstraction.enums.MCEntityType;
 import com.laytonsmith.abstraction.enums.MCPose;
 import com.laytonsmith.abstraction.enums.MCTeleportCause;
 import com.laytonsmith.abstraction.events.MCEntityDamageEvent;
+import com.laytonsmith.core.constructs.CArray;
+import com.laytonsmith.core.constructs.Target;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -127,5 +129,21 @@ public interface MCEntity extends MCMetadatable {
 	MCPose getPose();
 
 	void setPose(MCPose pose, boolean fixed);
+
+	/**
+	 * The vanilla-name (snake_case) keys of entity_spec for this entity, read from the server API. Values that packs
+	 * can add are full keys ({@code minecraft:tabby}); fixed enums are uppercase.
+	 */
+	CArray getVanillaSpec(Target t);
+
+	/**
+	 * @return The vanilla-name keys this entity has (lowercase)
+	 */
+	Set<String> getVanillaSpecKeys();
+
+	/**
+	 * Applies the vanilla-name keys in the spec array. Other keys are ignored.
+	 */
+	void setVanillaSpec(CArray spec, Target t);
 
 }

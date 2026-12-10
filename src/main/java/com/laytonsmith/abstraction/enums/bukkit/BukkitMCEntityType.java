@@ -2,14 +2,18 @@ package com.laytonsmith.abstraction.enums.bukkit;
 
 import com.laytonsmith.abstraction.MCEntity;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCCommandMinecart;
+import com.laytonsmith.abstraction.bukkit.entities.BukkitMCEnderCrystal;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCEnderSignal;
+import com.laytonsmith.abstraction.bukkit.entities.BukkitMCFirework;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCFishHook;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCHopperMinecart;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCItem;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCLightningStrike;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCLlama;
+import com.laytonsmith.abstraction.bukkit.entities.BukkitMCMushroomCow;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCPigZombie;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCSizedFireball;
+import com.laytonsmith.abstraction.bukkit.entities.BukkitMCSnowman;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCStorageMinecart;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCTNT;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCThrownPotion;
@@ -90,50 +94,15 @@ public class BukkitMCEntityType extends MCEntityType<EntityType> {
 
 	// Add exceptions here
 	private static EntityType getBukkitType(MCVanillaEntityType v) {
-		if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_20_6)) {
-			if(Static.getServer().getMinecraftVersion().lte(MCVersion.MC1_21_4)) {
-				if(v == MCVanillaEntityType.SPLASH_POTION) {
-					return EntityType.valueOf("POTION");
-				}
+		MCVersion version = Static.getServer().getMinecraftVersion();
+		if(version.gte(MCVersion.MC1_20_6)) {
+			if(version.lte(MCVersion.MC1_21_4) && v == MCVanillaEntityType.SPLASH_POTION) {
+				return EntityType.valueOf("POTION");
 			}
-			switch(v) {
-				case ENDER_EYE:
-					return EntityType.EYE_OF_ENDER;
-				case DROPPED_ITEM:
-					return EntityType.ITEM;
-				case LEASH_HITCH:
-					return EntityType.LEASH_KNOT;
-				case THROWN_EXP_BOTTLE:
-					return EntityType.EXPERIENCE_BOTTLE;
-				case PRIMED_TNT:
-					return EntityType.TNT;
-				case FIREWORK:
-					return EntityType.FIREWORK_ROCKET;
-				case MINECART_COMMAND:
-					return EntityType.COMMAND_BLOCK_MINECART;
-				case MINECART_CHEST:
-					return EntityType.CHEST_MINECART;
-				case MINECART_FURNACE:
-					return EntityType.FURNACE_MINECART;
-				case MINECART_TNT:
-					return EntityType.TNT_MINECART;
-				case MINECART_HOPPER:
-					return EntityType.HOPPER_MINECART;
-				case MUSHROOM_COW:
-					return EntityType.MOOSHROOM;
-				case SNOWMAN:
-					return EntityType.SNOW_GOLEM;
-				case ENDER_CRYSTAL:
-					return EntityType.END_CRYSTAL;
-				case FISHING_HOOK:
-					return EntityType.FISHING_BOBBER;
-				case LIGHTNING:
-					return EntityType.LIGHTNING_BOLT;
-			}
-		} else if(v == MCVanillaEntityType.ENDER_EYE) {
-			return EntityType.valueOf("ENDER_SIGNAL");
+			return EntityType.valueOf(v.name());
 		}
-		return EntityType.valueOf(v.name());
+		// before 1.20.5 Bukkit used the old CommandHelper names (SNOWMAN, DROPPED_ITEM, ENDER_SIGNAL ...)
+		return EntityType.valueOf(v.oldBukkitName());
 	}
 
 	// This is here because it shouldn't be getting changed from API
@@ -144,36 +113,48 @@ public class BukkitMCEntityType extends MCEntityType<EntityType> {
 	// run once on setup
 	private void setWrapperClass() {
 		switch(getAbstracted()) {
-			case DROPPED_ITEM:
+			case ITEM:
 				wrapperClass = BukkitMCItem.class;
 				break;
-			case ENDER_EYE:
+			case EYE_OF_ENDER:
 				wrapperClass = BukkitMCEnderSignal.class;
 				break;
 			case FIREBALL:
 				wrapperClass = BukkitMCSizedFireball.class;
 				break;
-			case FISHING_HOOK:
+			case FISHING_BOBBER:
 				wrapperClass = BukkitMCFishHook.class;
 				break;
-			case LIGHTNING:
+			case LIGHTNING_BOLT:
 				wrapperClass = BukkitMCLightningStrike.class;
 				break;
 			case LINGERING_POTION:
 			case SPLASH_POTION:
 				wrapperClass = BukkitMCThrownPotion.class;
 				break;
-			case MINECART_CHEST:
+			case CHEST_MINECART:
 				wrapperClass = BukkitMCStorageMinecart.class;
 				break;
-			case MINECART_COMMAND:
+			case COMMAND_BLOCK_MINECART:
 				wrapperClass = BukkitMCCommandMinecart.class;
 				break;
-			case MINECART_HOPPER:
+			case HOPPER_MINECART:
 				wrapperClass = BukkitMCHopperMinecart.class;
 				break;
-			case PRIMED_TNT:
+			case TNT:
 				wrapperClass = BukkitMCTNT.class;
+				break;
+			case END_CRYSTAL:
+				wrapperClass = BukkitMCEnderCrystal.class;
+				break;
+			case FIREWORK_ROCKET:
+				wrapperClass = BukkitMCFirework.class;
+				break;
+			case MOOSHROOM:
+				wrapperClass = BukkitMCMushroomCow.class;
+				break;
+			case SNOW_GOLEM:
+				wrapperClass = BukkitMCSnowman.class;
 				break;
 			case TRADER_LLAMA:
 				wrapperClass = BukkitMCLlama.class;

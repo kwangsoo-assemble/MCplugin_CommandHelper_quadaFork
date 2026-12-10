@@ -1818,7 +1818,7 @@ public class EntityEvents {
 		public String docs() {
 			return "{type: <macro> The entity type of the hanging entity | cause: <macro> The cause of the removing | world: <macro>}"
 					+ " This event is called when a hanged entity is broken."
-					+ " {id: The entityID of the hanging entity | type: The entity type of the hanging entity, can be ITEM_FRAME, PAINTING or LEASH_HITCH |"
+					+ " {id: The entityID of the hanging entity | type: The entity type of the hanging entity, can be ITEM_FRAME, GLOW_ITEM_FRAME, PAINTING or LEASH_KNOT |"
 					+ " cause: The cause of the removing, can be " + StringUtils.Join(MCRemoveCause.values(), ", ", ", or ", " or ")
 					+ " | location: Where was the hanging entity before the removing |"
 					+ " remover: If the hanging entity has been removed by an other entity, this will contain its entityID, otherwise null |"

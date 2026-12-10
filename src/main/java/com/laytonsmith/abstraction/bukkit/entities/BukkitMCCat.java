@@ -48,7 +48,14 @@ public class BukkitMCCat extends BukkitMCTameable implements MCCat {
 		// changed from enum to interface in 1.21
 		try {
 			NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, c.getCatType(), "getKey");
-			return MCCatType.valueOf(key.getKey().toUpperCase(Locale.ROOT));
+			if(!NamespacedKey.MINECRAFT.equals(key.getNamespace())) {
+				return null; // a data pack variant: entity_spec gives it as MYPACK__NAME / mypack:name
+			}
+			try {
+				return MCCatType.valueOf(key.getKey().toUpperCase(Locale.ROOT));
+			} catch (IllegalArgumentException ex) {
+				return null;
+			}
 		} catch(ReflectionException ex) {
 			// probably before 1.20.4
 			return MCCatType.valueOf(ReflectionUtils.invokeMethod(Enum.class, c.getCatType(), "name"));

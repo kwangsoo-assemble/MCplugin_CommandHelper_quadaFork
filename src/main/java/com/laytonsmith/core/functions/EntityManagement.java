@@ -925,7 +925,7 @@ public class EntityManagement {
 			Mixed c = children.get(1).getData();
 			if(c.isInstanceOf(CString.TYPE)) {
 				try {
-					MCEntityType.MCVanillaEntityType.valueOf(c.val().toUpperCase());
+					MCEntityType.MCVanillaEntityType.fromName(c.val());
 				} catch(IllegalArgumentException ex) {
 					env.getEnv(CompilerEnvironment.class).addCompilerWarning(fileOptions, new CompilerWarning(
 							c.val() + " is not a valid enum in com.commandhelper.EntityType",
@@ -1054,7 +1054,7 @@ public class EntityManagement {
 			Mixed c = children.get(children.size() - 1).getData();
 			if(c.isInstanceOf(CString.TYPE)) {
 				try {
-					MCEntityType.MCVanillaEntityType.valueOf(c.val().toUpperCase());
+					MCEntityType.MCVanillaEntityType.fromName(c.val());
 				} catch(IllegalArgumentException ex) {
 					env.getEnv(CompilerEnvironment.class).addCompilerWarning(fileOptions, new CompilerWarning(
 							c.val() + " is not a valid enum in com.commandhelper.EntityType",
@@ -1064,7 +1064,7 @@ public class EntityManagement {
 				for(ParseTree node : children.get(children.size() - 1).getChildren()) {
 					if(node.getData().isInstanceOf(CString.TYPE)) {
 						try {
-							MCEntityType.MCVanillaEntityType.valueOf(node.getData().val().toUpperCase());
+							MCEntityType.MCVanillaEntityType.fromName(node.getData().val());
 						} catch(IllegalArgumentException ex) {
 							env.getEnv(CompilerEnvironment.class).addCompilerWarning(fileOptions, new CompilerWarning(
 									node.getData().val() + " is not a valid enum in com.commandhelper.EntityType",
@@ -1324,7 +1324,7 @@ public class EntityManagement {
 			}
 			for(int i = 0; i < qty; i++) {
 				switch(entType.getAbstracted()) {
-					case DROPPED_ITEM:
+					case ITEM:
 						int itemQty = java.lang.Math.min(qty - i, 64);
 						ent = l.getWorld().dropItem(l, StaticLayer.GetItemStack("STONE", itemQty));
 						i += itemQty - 1;
@@ -1333,7 +1333,7 @@ public class EntityManagement {
 						ent = l.getWorld().spawnFallingBlock(l, StaticLayer.GetMaterial("SAND").createBlockData());
 						break;
 					case ITEM_FRAME:
-					case LEASH_HITCH:
+					case LEASH_KNOT:
 					case PAINTING:
 						try {
 							if(consumer != null) {
@@ -1385,8 +1385,8 @@ public class EntityManagement {
 					+ " if it is a block or player. If the commandsender is console, location must be supplied."
 					+ " ---- Entitytype can be one of " + StringUtils.Join(spawnable, ", ", " or ", ", or ") + "."
 					+ " FALLING_BLOCK will be SAND (can use {{function|spawn_falling_block}} instead)."
-					+ " DROPPED_ITEM will be STONE (can use {{function|drop_item}} instead)."
-					+ " If not FALLING_BLOCK or DROPPED_ITEM, a closure can be used as the last argument to modify the"
+					+ " ITEM will be STONE (can use {{function|drop_item}} instead)."
+					+ " If not FALLING_BLOCK or ITEM, a closure can be used as the last argument to modify the"
 					+ " entity before adding it to the world. The entity's UUID is passed to the closure.";
 		}
 
@@ -1417,7 +1417,7 @@ public class EntityManagement {
 			Mixed c = children.get(0).getData();
 			if(c.isInstanceOf(CString.TYPE)) {
 				try {
-					MCEntityType.MCVanillaEntityType type = MCEntityType.MCVanillaEntityType.valueOf(c.val().toUpperCase());
+					MCEntityType.MCVanillaEntityType type = MCEntityType.MCVanillaEntityType.fromName(c.val());
 					if(!type.isSpawnable()) {
 						env.getEnv(CompilerEnvironment.class).addCompilerWarning(fileOptions, new CompilerWarning(
 								"The entity type " + c.val() + " cannot be spawned by " + getName(),
@@ -1999,7 +1999,8 @@ public class EntityManagement {
 					break;
 				case CAT:
 					MCCat cat = (MCCat) entity;
-					specArray.set(entity_spec.KEY_CAT_TYPE, new CString(cat.getCatType().name(), t), t);
+					MCCatType catType = cat.getCatType(); // null for a data pack variant (filled in below)
+					specArray.set(entity_spec.KEY_CAT_TYPE, catType == null ? CNull.NULL : new CString(catType.name(), t), t);
 					specArray.set(entity_spec.KEY_GENERIC_SITTING, CBoolean.get(cat.isSitting()), t);
 					specArray.set(entity_spec.KEY_CAT_COLOR, new CString(cat.getCollarColor().name(), t), t);
 					break;
@@ -2023,7 +2024,7 @@ public class EntityManagement {
 					specArray.set(entity_spec.KEY_HORSE_MAXDOMESTICATION, new CInt(chestedhorse.getMaxDomestication(), t), t);
 					specArray.set(entity_spec.KEY_HORSE_SADDLE, ObjectGenerator.GetGenerator().item(chestedhorse.getSaddle(), t), t);
 					break;
-				case DROPPED_ITEM:
+				case ITEM:
 					MCItem item = (MCItem) entity;
 					specArray.set(entity_spec.KEY_DROPPED_ITEM_ITEMSTACK, ObjectGenerator.GetGenerator().item(item.getItemStack(), t), t);
 					specArray.set(entity_spec.KEY_DROPPED_ITEM_PICKUPDELAY, new CInt(item.getPickupDelay(), t), t);
@@ -2045,7 +2046,7 @@ public class EntityManagement {
 						specArray.set(entity_spec.KEY_DROPPED_ITEM_DESPAWN, CBoolean.TRUE, t);
 					}
 					break;
-				case ENDER_CRYSTAL:
+				case END_CRYSTAL:
 					MCEnderCrystal endercrystal = (MCEnderCrystal) entity;
 					specArray.set(entity_spec.KEY_ENDERCRYSTAL_BASE, CBoolean.get(endercrystal.isShowingBottom()), t);
 					MCLocation location = endercrystal.getBeamTarget();
@@ -2056,7 +2057,7 @@ public class EntityManagement {
 								ObjectGenerator.GetGenerator().location(location, false), t);
 					}
 					break;
-				case ENDER_EYE:
+				case EYE_OF_ENDER:
 					MCEnderSignal endereye = (MCEnderSignal) entity;
 					specArray.set(entity_spec.KEY_ENDEREYE_DESPAWNTICKS, new CInt(endereye.getDespawnTicks(), t), t);
 					specArray.set(entity_spec.KEY_ENDEREYE_DROP, CBoolean.get(endereye.getDropItem()), t);
@@ -2097,7 +2098,7 @@ public class EntityManagement {
 					MCFireball ball = (MCFireball) entity;
 					specArray.set(entity_spec.KEY_FIREBALL_DIRECTION, ObjectGenerator.GetGenerator().vector(ball.getDirection(), t), t);
 					break;
-				case FIREWORK:
+				case FIREWORK_ROCKET:
 					MCFirework firework = (MCFirework) entity;
 					MCFireworkMeta fmeta = firework.getFireWorkMeta();
 					specArray.set(entity_spec.KEY_FIREWORK_STRENGTH, new CInt(fmeta.getStrength(), t), t);
@@ -2116,7 +2117,8 @@ public class EntityManagement {
 					break;
 				case FROG:
 					MCFrog frog = (MCFrog) entity;
-					specArray.set(entity_spec.KEY_FROG_TYPE, frog.getFrogType().name(), t);
+					MCFrogType frogType = frog.getFrogType(); // null for a data pack variant (filled in below)
+					specArray.set(entity_spec.KEY_FROG_TYPE, frogType == null ? CNull.NULL : new CString(frogType.name(), t), t);
 					break;
 				case GOAT:
 					MCGoat goat = (MCGoat) entity;
@@ -2173,7 +2175,7 @@ public class EntityManagement {
 					specArray.set(entity_spec.KEY_ITEM_FRAME_ROTATION, new CString(frame.getRotation().name(), t), t);
 					specArray.set(entity_spec.KEY_ITEM_FRAME_VISIBLE, CBoolean.get(frame.isVisible()), t);
 					break;
-				case LIGHTNING:
+				case LIGHTNING_BOLT:
 					MCLightningStrike lightning = (MCLightningStrike) entity;
 					specArray.set(entity_spec.KEY_LIGHTNING_EFFECT, CBoolean.get(lightning.isEffect()), t);
 					break;
@@ -2196,22 +2198,22 @@ public class EntityManagement {
 					specArray.set(entity_spec.KEY_MANNEQUIN_IMMOVABLE, CBoolean.get(mannequin.isImmovable()), t);
 					break;
 				case MINECART:
-				case MINECART_FURNACE:
-				case MINECART_HOPPER:
-				case MINECART_MOB_SPAWNER:
-				case MINECART_TNT:
+				case FURNACE_MINECART:
+				case HOPPER_MINECART:
+				case SPAWNER_MINECART:
+				case TNT_MINECART:
 					MCMinecart minecart = (MCMinecart) entity;
 					specArray.set(entity_spec.KEY_MINECART_BLOCK, new CString(minecart.getDisplayBlock().getMaterial().getName(), t), t);
 					specArray.set(entity_spec.KEY_MINECART_OFFSET, new CInt(minecart.getDisplayBlockOffset(), t), t);
 					break;
-				case MINECART_COMMAND:
+				case COMMAND_BLOCK_MINECART:
 					MCCommandMinecart commandminecart = (MCCommandMinecart) entity;
 					specArray.set(entity_spec.KEY_MINECART_COMMAND_COMMAND, new CString(commandminecart.getCommand(), t), t);
 					specArray.set(entity_spec.KEY_MINECART_COMMAND_CUSTOMNAME, new CString(commandminecart.getName(), t), t);
 					specArray.set(entity_spec.KEY_MINECART_BLOCK, new CString(commandminecart.getDisplayBlock().getMaterial().getName(), t), t);
 					specArray.set(entity_spec.KEY_MINECART_OFFSET, new CInt(commandminecart.getDisplayBlockOffset(), t), t);
 					break;
-				case MUSHROOM_COW:
+				case MOOSHROOM:
 					MCMushroomCow cow = (MCMushroomCow) entity;
 					specArray.set(entity_spec.KEY_MUSHROOM_COW_TYPE, cow.getVariant().name(), t);
 					break;
@@ -2253,7 +2255,7 @@ public class EntityManagement {
 					specArray.set(entity_spec.KEY_GENERIC_BABY, CBoolean.get(piglin.isBaby()), t);
 					specArray.set(entity_spec.KEY_PIGLIN_ZOMBIFICATION_IMMUNE, CBoolean.get(piglin.isImmuneToZombification()), t);
 					break;
-				case PRIMED_TNT:
+				case TNT:
 					MCTNT tnt = (MCTNT) entity;
 					specArray.set(entity_spec.KEY_PRIMED_TNT_FUSETICKS, new CInt(tnt.getFuseTicks(), t), t);
 					MCEntity source = tnt.getSource();
@@ -2308,7 +2310,7 @@ public class EntityManagement {
 					specArray.set(entity_spec.KEY_HORSE_MAXDOMESTICATION, new CInt(undeadhorse.getMaxDomestication(), t), t);
 					specArray.set(entity_spec.KEY_HORSE_SADDLE, ObjectGenerator.GetGenerator().item(undeadhorse.getSaddle(), t), t);
 					break;
-				case SNOWMAN:
+				case SNOW_GOLEM:
 					MCSnowman snowman = (MCSnowman) entity;
 					specArray.set(entity_spec.KEY_SNOWMAN_DERP, CBoolean.GenerateCBoolean(snowman.isDerp(), t), t);
 					break;
@@ -2387,7 +2389,8 @@ public class EntityManagement {
 					if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_19)) {
 						specArray.set(entity_spec.KEY_WOLF_INTERESTED, CBoolean.get(wolf.isInterested()), t);
 						if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_20_6)) {
-							specArray.set(entity_spec.KEY_WOLF_TYPE, new CString(wolf.getWolfVariant().name(), t), t);
+							MCWolf.Variant wolfType = wolf.getWolfVariant(); // null for a data pack variant (filled in below)
+							specArray.set(entity_spec.KEY_WOLF_TYPE, wolfType == null ? CNull.NULL : new CString(wolfType.name(), t), t);
 						}
 					}
 					break;
@@ -2421,6 +2424,11 @@ public class EntityManagement {
 						specArray.set(entity_spec.KEY_ZOMBIE_BREAK_DOORS, CBoolean.get(pigZombie.canBreakDoors()), t);
 					}
 					break;
+			}
+			// vanilla-name keys (snake_case) next to the old keys; an old key may be refined here (pack variants)
+			CArray vanilla = entity.getVanillaSpec(t);
+			for(String key : vanilla.stringKeySet()) {
+				specArray.set(key, vanilla.get(key, t), t);
 			}
 			return specArray;
 		}
@@ -2607,7 +2615,19 @@ public class EntityManagement {
 		@Override
 		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
 			MCEntity entity = Static.getEntity(args[0], t);
-			CArray specArray = ArgumentValidation.getArray(args[1], t);
+			CArray givenSpec = ArgumentValidation.getArray(args[1], t);
+
+			// Vanilla-name keys are applied after the old keys below, so a vanilla key wins over an old key.
+			Set<String> vanillaKeys = entity.getVanillaSpecKeys();
+			CArray specArray = CArray.GetAssociativeArray(t);
+			CArray vanillaSpec = CArray.GetAssociativeArray(t);
+			for(String index : givenSpec.stringKeySet()) {
+				if(vanillaKeys.contains(index.toLowerCase())) {
+					vanillaSpec.set(index, givenSpec.get(index, t), t);
+				} else {
+					specArray.set(index, givenSpec.get(index, t), t);
+				}
+			}
 
 			switch(entity.getType().getAbstracted()) {
 				case AREA_EFFECT_CLOUD:
@@ -3060,7 +3080,7 @@ public class EntityManagement {
 						}
 					}
 					break;
-				case DROPPED_ITEM:
+				case ITEM:
 					MCItem item = (MCItem) entity;
 					for(String index : specArray.stringKeySet()) {
 						switch(index.toLowerCase()) {
@@ -3096,7 +3116,7 @@ public class EntityManagement {
 						}
 					}
 					break;
-				case ENDER_CRYSTAL:
+				case END_CRYSTAL:
 					MCEnderCrystal endercrystal = (MCEnderCrystal) entity;
 					for(String index : specArray.stringKeySet()) {
 						switch(index.toLowerCase()) {
@@ -3135,7 +3155,7 @@ public class EntityManagement {
 						}
 					}
 					break;
-				case ENDER_EYE:
+				case EYE_OF_ENDER:
 					MCEnderSignal endereye = (MCEnderSignal) entity;
 					// Order matters here. Target must be set first or it will reset despawn ticks and drop.
 					if(specArray.containsKey(entity_spec.KEY_ENDEREYE_TARGET)) {
@@ -3240,7 +3260,7 @@ public class EntityManagement {
 						}
 					}
 					break;
-				case FIREWORK:
+				case FIREWORK_ROCKET:
 					MCFirework firework = (MCFirework) entity;
 					MCFireworkMeta fm = firework.getFireWorkMeta();
 					for(String index : specArray.stringKeySet()) {
@@ -3501,10 +3521,10 @@ public class EntityManagement {
 					}
 					break;
 				case MINECART:
-				case MINECART_FURNACE:
-				case MINECART_HOPPER:
-				case MINECART_MOB_SPAWNER:
-				case MINECART_TNT:
+				case FURNACE_MINECART:
+				case HOPPER_MINECART:
+				case SPAWNER_MINECART:
+				case TNT_MINECART:
 					MCMinecart minecart = (MCMinecart) entity;
 					for(String index : specArray.stringKeySet()) {
 						switch(index.toLowerCase()) {
@@ -3520,7 +3540,7 @@ public class EntityManagement {
 						}
 					}
 					break;
-				case MINECART_COMMAND:
+				case COMMAND_BLOCK_MINECART:
 					MCCommandMinecart commandminecart = (MCCommandMinecart) entity;
 					for(String index : specArray.stringKeySet()) {
 						switch(index.toLowerCase()) {
@@ -3552,7 +3572,7 @@ public class EntityManagement {
 						}
 					}
 					break;
-				case MUSHROOM_COW:
+				case MOOSHROOM:
 					MCMushroomCow cow = (MCMushroomCow) entity;
 					for(String index : specArray.stringKeySet()) {
 						switch(index.toLowerCase()) {
@@ -3696,7 +3716,7 @@ public class EntityManagement {
 						}
 					}
 					break;
-				case PRIMED_TNT:
+				case TNT:
 					MCTNT tnt = (MCTNT) entity;
 					for(String index : specArray.stringKeySet()) {
 						switch(index.toLowerCase()) {
@@ -3849,7 +3869,7 @@ public class EntityManagement {
 						}
 					}
 					break;
-				case SNOWMAN:
+				case SNOW_GOLEM:
 					MCSnowman snowman = (MCSnowman) entity;
 					for(String index : specArray.stringKeySet()) {
 						switch(index.toLowerCase()) {
@@ -4225,6 +4245,9 @@ public class EntityManagement {
 					}
 			}
 
+			if(!vanillaSpec.isEmpty()) {
+				entity.setVanillaSpec(vanillaSpec, t);
+			}
 			return CVoid.VOID;
 		}
 

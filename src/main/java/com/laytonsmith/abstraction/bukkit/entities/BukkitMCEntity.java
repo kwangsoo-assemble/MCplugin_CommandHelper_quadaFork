@@ -13,6 +13,7 @@ import com.laytonsmith.abstraction.bukkit.BukkitMCMetadatable;
 import com.laytonsmith.abstraction.bukkit.BukkitMCServer;
 import com.laytonsmith.abstraction.bukkit.BukkitMCWorld;
 import com.laytonsmith.abstraction.bukkit.BukkitText;
+import com.laytonsmith.abstraction.bukkit.entityspec.EntitySpecCodecs;
 import com.laytonsmith.abstraction.bukkit.events.BukkitEntityEvents;
 import com.laytonsmith.abstraction.enums.MCEntityEffect;
 import com.laytonsmith.abstraction.enums.MCEntityType;
@@ -21,6 +22,8 @@ import com.laytonsmith.abstraction.enums.MCTeleportCause;
 import com.laytonsmith.abstraction.enums.bukkit.BukkitMCEntityType;
 import com.laytonsmith.abstraction.enums.bukkit.BukkitMCPose;
 import com.laytonsmith.abstraction.events.MCEntityDamageEvent;
+import com.laytonsmith.core.constructs.CArray;
+import com.laytonsmith.core.constructs.Target;
 import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.EntityEffect;
 import org.bukkit.entity.Entity;
@@ -447,5 +450,20 @@ public class BukkitMCEntity extends BukkitMCMetadatable implements MCEntity {
 		} catch (NoSuchMethodError ex) {
 			// either Spigot or prior to 1.20.1
 		}
+	}
+
+	@Override
+	public CArray getVanillaSpec(Target t) {
+		return EntitySpecCodecs.read(e, t);
+	}
+
+	@Override
+	public Set<String> getVanillaSpecKeys() {
+		return EntitySpecCodecs.keys(e);
+	}
+
+	@Override
+	public void setVanillaSpec(CArray spec, Target t) {
+		EntitySpecCodecs.write(e, spec, t);
 	}
 }

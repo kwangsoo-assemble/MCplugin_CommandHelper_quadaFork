@@ -66,7 +66,15 @@ public class BukkitMCWolf extends BukkitMCTameable implements MCWolf {
 
 	@Override
 	public Variant getWolfVariant() {
-		return Variant.valueOf(w.getVariant().getKey().getKey().toUpperCase());
+		NamespacedKey key = w.getVariant().getKey();
+		if(!NamespacedKey.MINECRAFT.equals(key.getNamespace())) {
+			return null; // a data pack variant: entity_spec gives it as MYPACK__NAME / mypack:name
+		}
+		try {
+			return Variant.valueOf(key.getKey().toUpperCase());
+		} catch (IllegalArgumentException ex) {
+			return null;
+		}
 	}
 
 	@Override

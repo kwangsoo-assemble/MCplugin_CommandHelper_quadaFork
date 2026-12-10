@@ -293,6 +293,36 @@ public interface Convertor {
 	String GetUser(Environment env);
 
 	/**
+	 * Escapes MiniMessage tags so the text is shown literally. Without a server this only escapes every
+	 * {@code <}.
+	 *
+	 * @param text The text, may be null
+	 * @return The escaped text
+	 */
+	default String TextEscape(String text) {
+		if(text == null) {
+			return null;
+		}
+		return text.replace("\\", "\\\\").replace("<", "\\<");
+	}
+
+	/**
+	 * Returns the plain text of a MiniMessage string, with tags and legacy section codes removed. Without a server
+	 * this removes anything shaped like a tag.
+	 *
+	 * @param text The text, may be null
+	 * @return The plain text
+	 */
+	default String TextPlain(String text) {
+		if(text == null) {
+			return null;
+		}
+		String s = com.laytonsmith.abstraction.enums.MCChatColor.stripColor(text);
+		s = s.replaceAll("(?<!\\\\)</?[!#?a-zA-Z_][^<>]*>", "");
+		return s.replace("\\<", "<").replace("\\\\", "\\");
+	}
+
+	/**
 	 * Returns a Minecraft namespaced key object from a string.
 	 * The key can only alphanumeric characters, dots, underscores, and dashes.
 	 * A preceding namespace can be delimited with a single colon, which can also have forward slashes.

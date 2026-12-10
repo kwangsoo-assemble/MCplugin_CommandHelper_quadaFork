@@ -9,6 +9,7 @@ import com.laytonsmith.PureUtilities.TermColors;
 import com.laytonsmith.abstraction.MCCommandSender;
 import com.laytonsmith.abstraction.MCPlayer;
 import com.laytonsmith.abstraction.MCServer;
+import com.laytonsmith.abstraction.StaticLayer;
 import com.laytonsmith.abstraction.enums.MCChatColor;
 import com.laytonsmith.annotations.api;
 import com.laytonsmith.annotations.noboilerplate;
@@ -514,6 +515,96 @@ public class Echoes {
 	}
 
 	@api
+	public static class mm_escape extends AbstractFunction {
+
+		@Override
+		public String getName() {
+			return "mm_escape";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{1};
+		}
+
+		@Override
+		public String docs() {
+			return "string {text} Escapes MiniMessage tags in the text, so it is shown literally when sent. Use it on text from players or files before putting it into a message.";
+		}
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{};
+		}
+
+		@Override
+		public boolean isRestricted() {
+			return false;
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
+
+		@Override
+		public Boolean runAsync() {
+			return null;
+		}
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			return new CString(StaticLayer.GetConvertor().TextEscape(args[0].val()), t);
+		}
+
+	}
+
+	@api
+	public static class mm_plain extends AbstractFunction {
+
+		@Override
+		public String getName() {
+			return "mm_plain";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{1};
+		}
+
+		@Override
+		public String docs() {
+			return "string {text} Returns the plain text of a MiniMessage string: tags and legacy color codes are removed. Unknown tags are kept as text.";
+		}
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{};
+		}
+
+		@Override
+		public boolean isRestricted() {
+			return false;
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
+
+		@Override
+		public Boolean runAsync() {
+			return null;
+		}
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			return new CString(StaticLayer.GetConvertor().TextPlain(args[0].val()), t);
+		}
+
+	}
+
+	@api
 	public static class strip_colors extends AbstractFunction {
 
 		@Override
@@ -528,7 +619,8 @@ public class Echoes {
 
 		@Override
 		public String docs() {
-			return "string {toStrip} Strips all the color codes from a given string";
+			return "string {toStrip} Strips all the color codes from a given string. MiniMessage tags are removed too"
+					+ " (same as mm_plain()).";
 		}
 
 		@Override
@@ -553,7 +645,7 @@ public class Echoes {
 
 		@Override
 		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
-			return new CString(MCChatColor.stripColor(args[0].val()), t);
+			return new CString(StaticLayer.GetConvertor().TextPlain(args[0].val()), t);
 		}
 
 	}

@@ -960,6 +960,16 @@ public class BukkitConvertor extends AbstractConvertor {
 	}
 
 	@Override
+	public String TextEscape(String text) {
+		return BukkitText.escape(text);
+	}
+
+	@Override
+	public String TextPlain(String text) {
+		return BukkitText.plain(text);
+	}
+
+	@Override
 	public String GetUser(Environment env) {
 		MCCommandSender cs = env.getEnv(CommandHelperEnvironment.class).GetCommandSender();
 		if(cs == null) {

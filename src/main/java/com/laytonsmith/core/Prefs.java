@@ -82,7 +82,8 @@ public final class Prefs {
 		TELEMETRY_ON("telemetry-on", Preferences.Type.STRING),
 		TELEMETRY_PREF_DEFAULT_COLLECT("telemetry-pref-default-collect", Preferences.Type.BOOLEAN),
 		TELEMETRY_AUDIT("telemetry-audit", Preferences.Type.BOOLEAN),
-		CHECK_FOR_UPDATES("check-for-updates", Preferences.Type.BOOLEAN);
+		CHECK_FOR_UPDATES("check-for-updates", Preferences.Type.BOOLEAN),
+		TEXT_OUTPUT("text-output", Preferences.Type.STRING);
 		private final String name;
 		private final Preferences.Type type;
 
@@ -234,6 +235,11 @@ public final class Prefs {
 				+ " instead of sending Telemetry data to the server, it prints to screen. This allows you to validate"
 				+ " that no more data than you expect is being sent as part of the telemetry data set.",
 				TELEMETRY_GROUP));
+		a.add(new Preference(PNames.TEXT_OUTPUT.config(), "minimessage", PNames.TEXT_OUTPUT.type(),
+				"How text read from the server (names, lore, messages, signs, books ...) is returned to scripts."
+				+ " \"minimessage\" returns MiniMessage strings. \"legacy\" returns section-code strings, for migrating"
+				+ " old scripts only: hex colors fall back to the nearest legacy color, and sprites, heads and"
+				+ " translations become plain text. Input always accepts both.", GENERAL_GROUP));
 		a.add(new Preference(PNames.CHECK_FOR_UPDATES.config(), "on", PNames.CHECK_FOR_UPDATES.type(),
 				"Checks for updates on the build server. Note that this won't always run, depending on the script"
 				+ " execution context, so in all cases, you can check for updates manually with the check-update"
@@ -324,6 +330,10 @@ public final class Prefs {
 
 	public static Boolean ShowSplashScreen() {
 		return prefB(PNames.SHOW_SPLASH_SCREEN);
+	}
+
+	public static String TextOutput() {
+		return prefS(PNames.TEXT_OUTPUT);
 	}
 
 	public static Boolean UseColors() {

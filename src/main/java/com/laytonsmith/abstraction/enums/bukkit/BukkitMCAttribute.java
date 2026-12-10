@@ -1,5 +1,6 @@
 package com.laytonsmith.abstraction.enums.bukkit;
 
+import com.laytonsmith.abstraction.bukkit.BukkitRegistryKeys;
 import com.laytonsmith.PureUtilities.Common.ReflectionUtils;
 import com.laytonsmith.abstraction.enums.MCAttribute;
 import com.laytonsmith.abstraction.enums.MCVersion;
@@ -12,7 +13,6 @@ import org.bukkit.attribute.Attribute;
 
 import java.lang.reflect.Field;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 
 public class BukkitMCAttribute extends MCAttribute<Attribute> {
@@ -28,7 +28,7 @@ public class BukkitMCAttribute extends MCAttribute<Attribute> {
 		if(getAbstracted() == MCVanillaAttribute.UNKNOWN) {
 			// changed from enum to interface in 1.21.3
 			NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, getConcrete(), "getKey");
-			return key.getKey().toUpperCase(Locale.ROOT);
+			return BukkitRegistryKeys.legacyName(key);
 		}
 		return getAbstracted().name();
 	}
@@ -39,7 +39,7 @@ public class BukkitMCAttribute extends MCAttribute<Attribute> {
 			// changed from enum to interface in 1.21.3
 			NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, test, "getKey");
 			MSLog.GetLogger().e(MSLog.Tags.GENERAL, "Bukkit Attribute missing in BUKKIT_MAP: "
-					+ key.getKey().toUpperCase(Locale.ROOT), Target.UNKNOWN);
+					+ BukkitRegistryKeys.legacyName(key), Target.UNKNOWN);
 			return new BukkitMCAttribute(MCVanillaAttribute.UNKNOWN, test);
 		}
 		return type;

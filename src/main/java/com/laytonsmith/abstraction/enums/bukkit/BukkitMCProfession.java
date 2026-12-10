@@ -1,5 +1,6 @@
 package com.laytonsmith.abstraction.enums.bukkit;
 
+import com.laytonsmith.abstraction.bukkit.BukkitRegistryKeys;
 import com.laytonsmith.PureUtilities.Common.ReflectionUtils;
 import com.laytonsmith.abstraction.enums.MCProfession;
 import com.laytonsmith.core.MSLog;
@@ -27,7 +28,7 @@ public class BukkitMCProfession extends MCProfession<Villager.Profession> {
 		if(getAbstracted() == MCVanillaProfession.UNKNOWN) {
 			// changed from enum to interface in 1.21
 			NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, getConcrete(), "getKey");
-			return key.getKey().toUpperCase(Locale.ROOT);
+			return BukkitRegistryKeys.legacyName(key);
 		}
 		return getAbstracted().name();
 	}
@@ -37,7 +38,7 @@ public class BukkitMCProfession extends MCProfession<Villager.Profession> {
 		if(profession == null) {
 			NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, test, "getKey");
 			MSLog.GetLogger().e(MSLog.Tags.GENERAL, "Bukkit Villager Profession missing in BUKKIT_MAP: "
-					+ key.getKey().toUpperCase(Locale.ROOT), Target.UNKNOWN);
+					+ BukkitRegistryKeys.legacyName(key), Target.UNKNOWN);
 			return new BukkitMCProfession(MCVanillaProfession.UNKNOWN, test);
 		}
 		return profession;
@@ -62,9 +63,9 @@ public class BukkitMCProfession extends MCProfession<Villager.Profession> {
 			if(pr != null && !BUKKIT_MAP.containsKey(pr)) {
 				NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, pr, "getKey");
 				MSLog.GetLogger().w(MSLog.Tags.GENERAL, "Could not find an MCProfession for "
-						+ key.getKey().toUpperCase(Locale.ROOT), Target.UNKNOWN);
+						+ BukkitRegistryKeys.legacyName(key), Target.UNKNOWN);
 				MCProfession wrapper = new BukkitMCProfession(MCVanillaProfession.UNKNOWN, pr);
-				MAP.put(key.getKey().toUpperCase(Locale.ROOT), wrapper);
+				MAP.put(BukkitRegistryKeys.legacyName(key), wrapper);
 				BUKKIT_MAP.put(pr, new BukkitMCProfession(MCVanillaProfession.UNKNOWN, pr));
 			}
 		}

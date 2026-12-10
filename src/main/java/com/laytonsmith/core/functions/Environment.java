@@ -1832,12 +1832,24 @@ public class Environment {
 
 			CArray sa = (CArray) args[1];
 
-			try {
-				sound = MCSound.valueOf(sa.get("sound", t).val().toUpperCase());
-			} catch (IllegalArgumentException iae) {
-				MSLog.GetLogger().e(MSLog.Tags.GENERAL, "Sound name '" + sa.get("sound", t).val()
-						+ "' is invalid.", t);
-				return CVoid.VOID;
+			String soundName = sa.get("sound", t).val();
+			String path = null;
+			sound = null;
+			boolean keyShaped = soundName.indexOf(':') >= 0 || soundName.indexOf('.') >= 0;
+			if(!keyShaped) {
+				try {
+					sound = MCSound.valueOf(soundName.toUpperCase());
+				} catch (IllegalArgumentException iae) {
+					// not an old enum name: may still be a sound added by a resource pack
+				}
+			}
+			if(sound == null) {
+				if(!keyShaped && !soundName.equals(soundName.toLowerCase())) {
+					MSLog.GetLogger().e(MSLog.Tags.GENERAL, "Sound name '" + soundName + "' is invalid.", t);
+					return CVoid.VOID;
+				}
+				// a sound event key (minecraft:entity.cow.ambient, mypack:boss.roar): the client resolves it
+				path = soundName;
 			}
 
 			if(sa.containsKey("category")) {
@@ -1866,23 +1878,47 @@ public class Environment {
 					for(String key : players.stringKeySet()) {
 						MCPlayer p = Static.GetPlayer(players.get(key, t), t);
 						if(ent != null) {
-							p.playSound(ent, sound, category, volume, pitch, seed);
+							if(path == null) {
+								p.playSound(ent, sound, category, volume, pitch, seed);
+							} else {
+								p.playSound(ent, path, category, volume, pitch, seed);
+							}
 						} else {
-							p.playSound(loc, sound, category, volume, pitch, seed);
+							if(path == null) {
+								p.playSound(loc, sound, category, volume, pitch, seed);
+							} else {
+								p.playSound(loc, path, category, volume, pitch, seed);
+							}
 						}
 					}
 				} else {
 					MCPlayer p = Static.GetPlayer(args[2], t);
 					if(ent != null) {
-						p.playSound(ent, sound, category, volume, pitch, seed);
+						if(path == null) {
+							p.playSound(ent, sound, category, volume, pitch, seed);
+						} else {
+							p.playSound(ent, path, category, volume, pitch, seed);
+						}
 					} else {
-						p.playSound(loc, sound, category, volume, pitch, seed);
+						if(path == null) {
+							p.playSound(loc, sound, category, volume, pitch, seed);
+						} else {
+							p.playSound(loc, path, category, volume, pitch, seed);
+						}
 					}
 				}
 			} else if(loc == null) {
-				ent.getWorld().playSound(ent, sound, category, volume, pitch, seed);
+				if(path == null) {
+					ent.getWorld().playSound(ent, sound, category, volume, pitch, seed);
+				} else {
+					ent.getWorld().playSound(ent, path, category, volume, pitch, seed);
+				}
 			} else {
-				loc.getWorld().playSound(loc, sound, category, volume, pitch, seed);
+				if(path == null) {
+					loc.getWorld().playSound(loc, sound, category, volume, pitch, seed);
+				} else {
+					loc.getWorld().playSound(loc, path, category, volume, pitch, seed);
+				}
 			}
 			return CVoid.VOID;
 		}
@@ -1903,6 +1939,8 @@ public class Environment {
 					+ " Source can be a location array (or entity UUID on MC 1.18.1+)."
 					+ " The soundArray is in an associative array with the keys:"
 					+ " 'sound' 'category', 'volume' (float), 'pitch' (float), 'seed' (int; MC 1.20.2+)"
+					+ " -- 'sound' is a sound enum name, or a sound event key such as minecraft:entity.cow.ambient or"
+					+ " a resource pack sound such as mypack:boss.roar"
 					+ " -- all are optional except sound."
 					+ " Volume, if greater than 1.0 (default), controls the distance players can hear the sound."
 					+ " Pitch has a clamped range of 0.5 - 2.0, where where 1.0 is the middle pitch and default."
@@ -1934,7 +1972,9 @@ public class Environment {
 					if(node.getData() instanceof CFunction && node.getData().val().equals(Compiler.centry.NAME)) {
 						children = node.getChildren();
 						if(children.get(0).getData().val().equals("sound")
-								&& children.get(1).getData().isInstanceOf(CString.TYPE)) {
+								&& children.get(1).getData().isInstanceOf(CString.TYPE)
+								&& children.get(1).getData().val().indexOf(':') < 0
+								&& children.get(1).getData().val().indexOf('.') < 0) {
 							try {
 								MCSound.MCVanillaSound.valueOf(children.get(1).getData().val().toUpperCase());
 							} catch (IllegalArgumentException ex) {

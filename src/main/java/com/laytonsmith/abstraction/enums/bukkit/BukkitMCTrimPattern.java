@@ -1,5 +1,6 @@
 package com.laytonsmith.abstraction.enums.bukkit;
 
+import com.laytonsmith.abstraction.bukkit.BukkitRegistryKeys;
 import com.laytonsmith.abstraction.enums.MCTrimPattern;
 import com.laytonsmith.core.MSLog;
 import com.laytonsmith.core.Static;
@@ -21,7 +22,7 @@ public class BukkitMCTrimPattern extends MCTrimPattern<TrimPattern> {
 	@Override
 	public String name() {
 		if(getAbstracted() == MCVanillaTrimPattern.UNKNOWN) {
-			getConcrete().getKey().getKey().toUpperCase();
+			return BukkitRegistryKeys.legacyName(getConcrete().getKey());
 		}
 		return getAbstracted().name();
 	}

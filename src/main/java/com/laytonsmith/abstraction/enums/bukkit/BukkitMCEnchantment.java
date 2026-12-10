@@ -1,5 +1,6 @@
 package com.laytonsmith.abstraction.enums.bukkit;
 
+import com.laytonsmith.abstraction.bukkit.BukkitRegistryKeys;
 import com.laytonsmith.abstraction.MCItemStack;
 import com.laytonsmith.abstraction.enums.MCEnchantment;
 import com.laytonsmith.abstraction.enums.MCVersion;
@@ -25,7 +26,7 @@ public class BukkitMCEnchantment extends MCEnchantment<Enchantment> {
 	@Override
 	public String name() {
 		if(getAbstracted() == MCVanillaEnchantment.UNKNOWN) {
-			return getConcrete().getKey().getKey().toUpperCase(Locale.ROOT);
+			return BukkitRegistryKeys.legacyName(getConcrete().getKey());
 		}
 		return getAbstracted().name();
 	}
@@ -34,7 +35,7 @@ public class BukkitMCEnchantment extends MCEnchantment<Enchantment> {
 		MCEnchantment type = BUKKIT_MAP.get(test);
 		if(type == null) {
 			MSLog.GetLogger().e(MSLog.Tags.GENERAL, "Bukkit Enchantment missing in BUKKIT_MAP: "
-					+ test.getKey().getKey().toUpperCase(Locale.ROOT), Target.UNKNOWN);
+					+ BukkitRegistryKeys.legacyName(test.getKey()), Target.UNKNOWN);
 			return new BukkitMCEnchantment(MCVanillaEnchantment.UNKNOWN, test);
 		}
 		return type;
@@ -65,7 +66,7 @@ public class BukkitMCEnchantment extends MCEnchantment<Enchantment> {
 		}
 		for(Enchantment pt : Enchantment.values()) {
 			if(pt != null && !BUKKIT_MAP.containsKey(pt)) {
-				String name = pt.getKey().getKey().toUpperCase(Locale.ROOT);
+				String name = BukkitRegistryKeys.legacyName(pt.getKey());
 				MSLog.GetLogger().w(MSLog.Tags.GENERAL, "Could not find MCEnchantment for "
 						+ name, Target.UNKNOWN);
 				MCEnchantment wrapper = new BukkitMCEnchantment(MCVanillaEnchantment.UNKNOWN, pt);

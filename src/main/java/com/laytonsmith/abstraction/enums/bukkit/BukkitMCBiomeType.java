@@ -1,5 +1,6 @@
 package com.laytonsmith.abstraction.enums.bukkit;
 
+import com.laytonsmith.abstraction.bukkit.BukkitRegistryKeys;
 import com.laytonsmith.PureUtilities.Common.ReflectionUtils;
 import com.laytonsmith.abstraction.enums.MCBiomeType;
 import com.laytonsmith.core.MSLog;
@@ -27,7 +28,7 @@ public class BukkitMCBiomeType extends MCBiomeType<Biome> {
 		if(getAbstracted() == MCVanillaBiomeType.UNKNOWN) {
 			// changed from enum to interface in 1.21.3
 			NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, getConcrete(), "getKey");
-			return key.getKey().toUpperCase(Locale.ROOT);
+			return BukkitRegistryKeys.legacyName(key);
 		}
 		return getAbstracted().name();
 	}
@@ -37,7 +38,7 @@ public class BukkitMCBiomeType extends MCBiomeType<Biome> {
 		if(type == null) {
 			NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, test, "getKey");
 			MSLog.GetLogger().e(MSLog.Tags.GENERAL, "Bukkit BiomeType missing in BUKKIT_MAP: "
-					+ key.getKey().toUpperCase(Locale.ROOT), Target.UNKNOWN);
+					+ BukkitRegistryKeys.legacyName(key), Target.UNKNOWN);
 			return new BukkitMCBiomeType(MCVanillaBiomeType.UNKNOWN, test);
 		}
 		return type;
@@ -62,9 +63,9 @@ public class BukkitMCBiomeType extends MCBiomeType<Biome> {
 			if(!BUKKIT_MAP.containsKey(b)) {
 				NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, b, "getKey");
 				MSLog.GetLogger().w(MSLog.Tags.GENERAL, "Could not find MCBiomeType for "
-						+ key.getKey().toUpperCase(Locale.ROOT), Target.UNKNOWN);
+						+ BukkitRegistryKeys.legacyName(key), Target.UNKNOWN);
 				MCBiomeType wrapper = new BukkitMCBiomeType(MCVanillaBiomeType.UNKNOWN, b);
-				MAP.put(key.getKey().toUpperCase(Locale.ROOT), wrapper);
+				MAP.put(BukkitRegistryKeys.legacyName(key), wrapper);
 				BUKKIT_MAP.put(b, wrapper);
 			}
 		}

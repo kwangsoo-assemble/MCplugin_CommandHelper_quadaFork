@@ -1,5 +1,6 @@
 package com.laytonsmith.abstraction.enums.bukkit;
 
+import com.laytonsmith.abstraction.bukkit.BukkitRegistryKeys;
 import com.laytonsmith.PureUtilities.Common.ReflectionUtils;
 import com.laytonsmith.abstraction.enums.MCArt;
 import com.laytonsmith.core.MSLog;
@@ -11,7 +12,6 @@ import org.bukkit.NamespacedKey;
 
 import java.lang.reflect.Field;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 
 public class BukkitMCArt extends MCArt<Art> {
@@ -27,7 +27,7 @@ public class BukkitMCArt extends MCArt<Art> {
 		if(getAbstracted() == MCVanillaArt.UNKNOWN) {
 			// changed from enum to interface in 1.21.3
 			NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, getConcrete(), "getKey");
-			return key.getKey().toUpperCase(Locale.ROOT);
+			return BukkitRegistryKeys.legacyName(key);
 		}
 		return getAbstracted().name();
 	}
@@ -38,7 +38,7 @@ public class BukkitMCArt extends MCArt<Art> {
 			// changed from enum to interface in 1.21.3
 			NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, test, "getKey");
 			MSLog.GetLogger().e(MSLog.Tags.GENERAL, "Bukkit Art missing in BUKKIT_MAP: "
-					+ key.getKey().toUpperCase(Locale.ROOT), Target.UNKNOWN);
+					+ BukkitRegistryKeys.legacyName(key), Target.UNKNOWN);
 			return new BukkitMCArt(MCVanillaArt.UNKNOWN, test);
 		}
 		return type;

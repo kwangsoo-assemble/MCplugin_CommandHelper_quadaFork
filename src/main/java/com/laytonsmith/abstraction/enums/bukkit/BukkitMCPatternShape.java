@@ -1,5 +1,6 @@
 package com.laytonsmith.abstraction.enums.bukkit;
 
+import com.laytonsmith.abstraction.bukkit.BukkitRegistryKeys;
 import com.laytonsmith.PureUtilities.Common.ReflectionUtils;
 import com.laytonsmith.PureUtilities.Common.ReflectionUtils.ReflectionException;
 import com.laytonsmith.abstraction.enums.MCPatternShape;
@@ -29,7 +30,7 @@ public class BukkitMCPatternShape extends MCPatternShape<PatternType> {
 			// changed from enum to interface in 1.21, so cannot call methods from PatternType
 			try {
 				NamespacedKey key = ReflectionUtils.invokeMethod(Keyed.class, getConcrete(), "getKey");
-				return key.getKey().toUpperCase(Locale.ROOT);
+				return BukkitRegistryKeys.legacyName(key);
 			} catch(ReflectionException ex) {
 				// probably before 1.20.4, so something went wrong
 				MSLog.GetLogger().e(MSLog.Tags.GENERAL, "Could not resolve unknown PatternType", Target.UNKNOWN);
@@ -66,7 +67,7 @@ public class BukkitMCPatternShape extends MCPatternShape<PatternType> {
 		try {
 			for(PatternType type : Registry.BANNER_PATTERN) {
 				if(!BUKKIT_MAP.containsKey(type)) {
-					String name = type.getKey().getKey().toUpperCase(Locale.ROOT);
+					String name = BukkitRegistryKeys.legacyName(type.getKey());
 					MSLog.GetLogger().w(MSLog.Tags.GENERAL, "Could not find MCPatternShape for " + name,
 							Target.UNKNOWN);
 					MCPatternShape wrapper = new BukkitMCPatternShape(MCVanillaPatternShape.UNKNOWN, type);

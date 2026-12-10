@@ -1,5 +1,6 @@
 package com.laytonsmith.abstraction.enums.bukkit;
 
+import com.laytonsmith.abstraction.bukkit.BukkitRegistryKeys;
 import com.laytonsmith.abstraction.enums.MCTrimMaterial;
 import com.laytonsmith.core.MSLog;
 import com.laytonsmith.core.constructs.Target;
@@ -20,7 +21,7 @@ public class BukkitMCTrimMaterial extends MCTrimMaterial<TrimMaterial> {
 	@Override
 	public String name() {
 		if(getAbstracted() == MCVanillaTrimMaterial.UNKNOWN) {
-			return getConcrete().getKey().getKey().toUpperCase();
+			return BukkitRegistryKeys.legacyName(getConcrete().getKey());
 		}
 		return getAbstracted().name();
 	}

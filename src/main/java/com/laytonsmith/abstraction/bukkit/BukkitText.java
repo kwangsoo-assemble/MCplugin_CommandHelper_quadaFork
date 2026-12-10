@@ -57,7 +57,9 @@ public final class BukkitText {
 	 * Converts legacy section codes to MiniMessage tags character by character. MiniMessage refuses strings that
 	 * contain section codes, and the Adventure legacy serializer would escape any tags mixed into the same string,
 	 * so this has to happen before parsing.
-	 * A color code becomes {@code <reset><color>} because in legacy text a color also turns off bold, italic, etc.
+	 * A color code becomes {@code <reset><!italic><color>} because in legacy text a color also turns off bold, italic,
+	 * etc. Italic is turned off explicitly, as the old Bukkit string methods did, so legacy item names and lore are
+	 * not shown in italics.
 	 */
 	public static String legacyToTags(String s) {
 		if(s == null || s.indexOf('§') < 0) {
@@ -76,7 +78,7 @@ public final class BukkitText {
 			}
 			char k = Character.toLowerCase(s.charAt(i + 1));
 			if(k == 'x' && i + 13 < len && isHexRun(s, i + 2)) {
-				b.append("<reset><#");
+				b.append("<reset><!italic><#");
 				for(int j = 0; j < 6; j++) {
 					b.append(s.charAt(i + 3 + j * 2));
 				}
@@ -86,7 +88,7 @@ public final class BukkitText {
 			}
 			int color = "0123456789abcdef".indexOf(k);
 			if(color >= 0) {
-				b.append("<reset><").append(COLORS[color]).append('>');
+				b.append("<reset><!italic><").append(COLORS[color]).append('>');
 			} else {
 				switch(k) {
 					case 'k' -> b.append("<obfuscated>");
@@ -94,7 +96,7 @@ public final class BukkitText {
 					case 'm' -> b.append("<strikethrough>");
 					case 'n' -> b.append("<underlined>");
 					case 'o' -> b.append("<italic>");
-					case 'r' -> b.append("<reset>");
+					case 'r' -> b.append("<reset><!italic>");
 					default -> {
 						// unknown code: the client drops both characters
 					}

@@ -79,6 +79,14 @@ public class BukkitTextTest {
 	}
 
 	@Test
+	public void legacyColorTurnsItalicOff() {
+		// item names and lore default to italic; the old Bukkit string methods turned it off on every color code
+		assertTrue(json(BukkitText.in("\u00a7a이름")).contains("\"italic\":false"));
+		assertTrue(json(BukkitText.in("\u00a7r이름")).contains("\"italic\":false"));
+		assertFalse(json(BukkitText.in("<green>이름")).contains("italic"));
+	}
+
+	@Test
 	public void nullAndEmpty() {
 		assertNull(BukkitText.in((String) null));
 		assertNull(BukkitText.out((Component) null));

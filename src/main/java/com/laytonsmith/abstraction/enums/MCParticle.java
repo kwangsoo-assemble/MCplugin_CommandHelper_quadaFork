@@ -239,6 +239,7 @@ public abstract class MCParticle<Concrete> extends DynamicEnum<MCParticle.MCVani
 		ORANGE_POPLAR_LEAVES(MCVersion.MC26_3),
 		RED_POPLAR_LEAVES(MCVersion.MC26_3),
 		YELLOW_POPLAR_LEAVES(MCVersion.MC26_3),
+		FREEZING(MCVersion.MC26_4),
 		UNKNOWN(MCVersion.NEVER);
 
 		private final MCVersion since;

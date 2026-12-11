@@ -8,7 +8,7 @@
 
 ## Server
 
-- Built for Paper **26.4** (Java 25). Version `3.3.5.1`. `api-version` is `26.4`.
+- Built for Paper **26.4** (Java 25). Version `3.3.5.2`. `api-version` is `26.4`.
 - Extensions must be built against this fork. Our [CHFeatures](https://github.com/kwangsoo-assemble/CHextension_CHFeatures/tree/26.4) and [CHPaper](https://github.com/kwangsoo-assemble/CHextension_CHPaper_quadaFork/tree/26.4) have a `26.4` branch.
 
 ## Text is MiniMessage
@@ -17,6 +17,7 @@
 - Translations (`<lang>`), atlas sprites (`<sprite>`), player heads (`<head>`), click and hover survive a read/write round trip.
 - Legacy `§` codes are still accepted. Like Bukkit, a color code also turns italic off, so such text reads back with `<!italic>`.
 - Text typed by players (chat, signs, books) is returned with tags escaped.
+- With the [QuadaAdvancedText](https://github.com/kwangsoo-assemble/MCmod_QuadaAdvancedText) plugin on the server, its tags (`<effect:…>`, `<shadow_type:…>`, `<dye:…>`, `<scale:…>`, `<offset:…>`, `<qat:…>`) are accepted too — animated text, outlines, gradients and scale (players need the client mod of the same name to see them). Without the plugin only the standard tags are accepted.
 - New functions `mm_escape(text)` and `mm_plain(text)`. `strip_colors()` also removes MiniMessage tags.
 - `text-output = legacy` in `preferences.ini` returns old `§` strings (migration only: hex colors and sprites are lost).
 - Still plain strings: command block minecart names, command descriptions, ban reasons, advancement titles.

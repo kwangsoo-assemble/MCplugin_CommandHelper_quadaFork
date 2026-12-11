@@ -3,8 +3,11 @@ package com.laytonsmith.abstraction.bukkit;
 import com.laytonsmith.core.Prefs;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Bukkit;
+import org.bukkit.plugin.RegisteredServiceProvider;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +22,46 @@ public final class BukkitText {
 	private BukkitText() {
 	}
 
-	private static final MiniMessage MINI = MiniMessage.miniMessage();
+	private static final MiniMessage STANDARD = MiniMessage.miniMessage();
+
+	/**
+	 * The plugin that registers QuadaAdvancedText tags ({@code <effect:…>}, {@code <shadow_type:…>}, {@code <dye:…>},
+	 * {@code <scale:…>}, {@code <offset:…>}, {@code <qat:…>}) as a {@link TagResolver} service.
+	 */
+	private static final String QAT_PLUGIN = "QuadaAdvancedText";
+
+	/**
+	 * Standard tags plus QAT tags once that plugin has registered them. Looked up on use rather than at class load,
+	 * because CommandHelper may enable before the QAT plugin; until it is found, only the standard tags are known.
+	 */
+	private static volatile MiniMessage withQat = null;
+
+	private static MiniMessage mini() {
+		MiniMessage m = withQat;
+		if(m != null) {
+			return m;
+		}
+		TagResolver qat = findQat();
+		if(qat == null) {
+			return STANDARD;
+		}
+		m = MiniMessage.builder().tags(TagResolver.resolver(TagResolver.standard(), qat)).build();
+		withQat = m;
+		return m;
+	}
+
+	private static TagResolver findQat() {
+		if(Bukkit.getServer() == null) {
+			return null; // json-api and unit tests run without a server
+		}
+		// other plugins may register TagResolver services too, so take only the QAT one
+		for(RegisteredServiceProvider<TagResolver> r : Bukkit.getServicesManager().getRegistrations(TagResolver.class)) {
+			if(QAT_PLUGIN.equals(r.getPlugin().getName())) {
+				return r.getProvider();
+			}
+		}
+		return null;
+	}
 	private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacySection();
 	private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
 
@@ -128,7 +170,7 @@ public final class BukkitText {
 		if(text.isEmpty()) {
 			return Component.empty();
 		}
-		return MINI.deserialize(legacyToTags(text));
+		return mini().deserialize(legacyToTags(text));
 	}
 
 	public static List<Component> in(List<String> lines) {
@@ -154,7 +196,7 @@ public final class BukkitText {
 		if(isLegacyOutput()) {
 			return LEGACY.serialize(c);
 		}
-		return MINI.serialize(c);
+		return mini().serialize(c);
 	}
 
 	public static List<String> out(List<Component> lines) {
@@ -175,7 +217,7 @@ public final class BukkitText {
 		if(text == null) {
 			return null;
 		}
-		return MINI.escapeTags(text);
+		return mini().escapeTags(text);
 	}
 
 	/**

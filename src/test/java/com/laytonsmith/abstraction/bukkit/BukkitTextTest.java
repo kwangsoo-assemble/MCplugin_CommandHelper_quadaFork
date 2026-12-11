@@ -87,6 +87,16 @@ public class BukkitTextTest {
 	}
 
 	@Test
+	public void qatTagsWithoutServerStayText() {
+		// no server, so no QuadaAdvancedText service: its tags are unknown and stay literal, like any unknown tag
+		assertEquals("<effect:wave>물결</effect>", BukkitText.plain(BukkitText.in("<effect:wave>물결</effect>")));
+		// a qat insertion written with the standard tag survives the round trip
+		Component c = BukkitText.in("<insert:'qat:effect=wave'>물결</insert>");
+		assertTrue(json(c).contains("\"insertion\":\"qat:effect=wave\""));
+		assertEquals(json(c), json(BukkitText.in(BukkitText.out(c))));
+	}
+
+	@Test
 	public void nullAndEmpty() {
 		assertNull(BukkitText.in((String) null));
 		assertNull(BukkitText.out((Component) null));

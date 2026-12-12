@@ -8,7 +8,7 @@
 
 ## Server
 
-- Built for Paper **26.4** (Java 25). Version `3.3.5.2`. `api-version` is `26.4`.
+- Built for Paper **26.4** (Java 25). Version `3.3.5.3`. `api-version` is `26.4`.
 - Extensions must be built against this fork. Our [CHFeatures](https://github.com/kwangsoo-assemble/CHextension_CHFeatures/tree/26.4) and [CHPaper](https://github.com/kwangsoo-assemble/CHextension_CHPaper_quadaFork/tree/26.4) have a `26.4` branch.
 
 ## Text is MiniMessage
@@ -42,6 +42,20 @@
 - Old keys keep uppercase names. A value added by a datapack or plugin shows as `MYPACK__NAME` instead of an error.
 - Fixed values (potion effects, attributes, dye colors, equipment slots …) stay uppercase, as upstream.
 - `play_sound` accepts resource pack sound keys (`mypack:boss.roar`).
+
+## Functions
+
+- New: `get_entity_data` / `set_entity_data` (custom data on an entity, also reads data written by CHFeatures), `heal_entity`, `get_tracked_by`, `get_collision_top`, `get_trading_inventory` / `set_trading_inventory`, `is_material_tagged`, `get_material_tag`, `pcursor_item` / `set_pcursor_item` (item on the mouse cursor), `pupdate_inventory`.
+- `get_highest_block_at` takes an optional heightmap (`MOTION_BLOCKING_NO_LEAVES` …). `pcooldown` / `set_pcooldown` also take a cooldown group key (`mypack:wand`). `play_entity_effect` `HURT` plays the hurt animation again. `material_info` has `compostChance`.
+
+## Events
+
+- Player events carry `uuid`. Hand events carry `hand_slot` (off hand is `-106`). Damage and projectile events carry `damager_uuid`, `damager_type`, `shooter_uuid`, `shooter_type` (and `shooter_location` for dispensers).
+- The `player` prefilter ignores case everywhere and was added to inventory, item, block, entity and vehicle events. Block events got a `world` prefilter.
+- Inventory events carry `title`, `holder`, `clicked_inventory` (`TOP` / `BOTTOM` / null), `swap_item` / `swap_slot` (number keys and off-hand swap), close `reason`. `inventory_open` can change the window title (`modify_event('title', …)`).
+- New events: `trade_select`, `player_trade`, `block_destroy`.
+- ⚠ `entity_damage_player`: the `id` and `damager` prefilters now mean what the data says (`id` = the player who was hit). Use the new `damager_type` prefilter to filter by type.
+- Old keys keep their names and values.
 
 ## License
 

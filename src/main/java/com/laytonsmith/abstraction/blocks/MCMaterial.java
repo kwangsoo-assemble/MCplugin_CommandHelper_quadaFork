@@ -146,6 +146,13 @@ public abstract class MCMaterial<Concrete> extends DynamicEnum<MCVanillaMaterial
 		throw new UnsupportedOperationException();
 	}
 
+	/**
+	 * @return the chance (0 to 1) that this item raises a composter's level, 0 if it cannot be composted
+	 */
+	public float getCompostChance() {
+		throw new UnsupportedOperationException();
+	}
+
 	public boolean isAir() {
 		return getAbstracted() == MCVanillaMaterial.AIR || getAbstracted() == MCVanillaMaterial.VOID_AIR;
 	}

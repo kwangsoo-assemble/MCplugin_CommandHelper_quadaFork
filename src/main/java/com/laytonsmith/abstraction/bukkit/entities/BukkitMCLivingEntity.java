@@ -15,8 +15,10 @@ import com.laytonsmith.abstraction.bukkit.BukkitMCLocation;
 import com.laytonsmith.abstraction.bukkit.blocks.BukkitMCBlock;
 import com.laytonsmith.abstraction.enums.MCAttribute;
 import com.laytonsmith.abstraction.enums.MCPotionEffectType;
+import com.laytonsmith.abstraction.enums.MCRegainReason;
 import com.laytonsmith.abstraction.enums.MCVersion;
 import com.laytonsmith.abstraction.enums.bukkit.BukkitMCPotionEffectType;
+import com.laytonsmith.abstraction.enums.bukkit.BukkitMCRegainReason;
 import com.laytonsmith.core.Static;
 import com.laytonsmith.core.constructs.Target;
 import com.laytonsmith.core.exceptions.CRE.CREBadEntityException;
@@ -61,6 +63,24 @@ public class BukkitMCLivingEntity extends BukkitMCEntityProjectileSource impleme
 	@Override
 	public void setHealth(double i) {
 		le.setHealth(i);
+	}
+
+	@Override
+	public double heal(double amount, MCRegainReason reason) {
+		double before = le.getHealth();
+		le.heal(amount, BukkitMCRegainReason.getConvertor().getConcreteEnum(reason));
+		double gained = le.getHealth() - before;
+		// From a command or scheduler, the entity metadata packet arrives before the health packet,
+		// so the client does not flash the hearts. Send the health packet now so it arrives first.
+		if(le instanceof Player p && gained > 0) {
+			p.sendHealthUpdate();
+		}
+		return Math.max(0, gained);
+	}
+
+	@Override
+	public void playHurtAnimation(float yaw) {
+		le.playHurtAnimation(yaw);
 	}
 
 	@Override

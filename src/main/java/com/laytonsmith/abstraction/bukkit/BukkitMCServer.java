@@ -21,7 +21,9 @@ import com.laytonsmith.abstraction.MCServer;
 import com.laytonsmith.abstraction.MCWorld;
 import com.laytonsmith.abstraction.MCWorldBorder;
 import com.laytonsmith.abstraction.blocks.MCBlockData;
+import com.laytonsmith.abstraction.blocks.MCMaterial;
 import com.laytonsmith.abstraction.bukkit.blocks.BukkitMCBlockData;
+import com.laytonsmith.abstraction.bukkit.blocks.BukkitMCMaterial;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCPlayer;
 import com.laytonsmith.abstraction.bukkit.pluginmessages.BukkitMCMessenger;
 import com.laytonsmith.abstraction.enums.MCBarColor;
@@ -32,10 +34,12 @@ import com.laytonsmith.abstraction.pluginmessages.MCMessenger;
 import com.laytonsmith.core.Static;
 import net.kyori.adventure.text.Component;
 import org.bukkit.BanList;
+import org.bukkit.Material;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Server;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
@@ -664,5 +668,25 @@ public class BukkitMCServer implements MCServer {
 			result.add(e.getUniqueId());
 		}
 		return result;
+	}
+
+	@Override
+	public List<MCMaterial> getMaterialTag(String key) {
+		NamespacedKey k = NamespacedKey.fromString(key);
+		if(k == null) {
+			return null;
+		}
+		Tag<Material> tag = Bukkit.getTag(Tag.REGISTRY_BLOCKS, k, Material.class);
+		if(tag == null) {
+			tag = Bukkit.getTag(Tag.REGISTRY_ITEMS, k, Material.class);
+		}
+		if(tag == null) {
+			return null;
+		}
+		List<MCMaterial> ret = new ArrayList<>();
+		for(Material m : tag.getValues()) {
+			ret.add(new BukkitMCMaterial(m));
+		}
+		return ret;
 	}
 }

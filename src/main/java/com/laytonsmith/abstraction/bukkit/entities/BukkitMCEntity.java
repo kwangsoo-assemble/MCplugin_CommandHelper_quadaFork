@@ -5,12 +5,15 @@ import com.laytonsmith.PureUtilities.Vector3D;
 import com.laytonsmith.abstraction.MCEntity;
 import com.laytonsmith.abstraction.MCLivingEntity;
 import com.laytonsmith.abstraction.MCLocation;
+import com.laytonsmith.abstraction.MCPlayer;
 import com.laytonsmith.abstraction.MCServer;
+import com.laytonsmith.abstraction.MCTagContainer;
 import com.laytonsmith.abstraction.MCWorld;
 import com.laytonsmith.abstraction.bukkit.BukkitConvertor;
 import com.laytonsmith.abstraction.bukkit.BukkitMCLocation;
 import com.laytonsmith.abstraction.bukkit.BukkitMCMetadatable;
 import com.laytonsmith.abstraction.bukkit.BukkitMCServer;
+import com.laytonsmith.abstraction.bukkit.BukkitMCTagContainer;
 import com.laytonsmith.abstraction.bukkit.BukkitMCWorld;
 import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.abstraction.bukkit.entityspec.EntitySpecCodecs;
@@ -28,6 +31,7 @@ import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.EntityEffect;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -365,6 +369,20 @@ public class BukkitMCEntity extends BukkitMCMetadatable implements MCEntity {
 	@Override
 	public boolean removeScoreboardTag(String tag) {
 		return e.removeScoreboardTag(tag);
+	}
+
+	@Override
+	public MCTagContainer getCustomTags() {
+		return new BukkitMCTagContainer(e.getPersistentDataContainer());
+	}
+
+	@Override
+	public List<MCPlayer> getTrackedBy() {
+		List<MCPlayer> ret = new ArrayList<>();
+		for(Player p : e.getTrackedBy()) {
+			ret.add(new BukkitMCPlayer(p));
+		}
+		return ret;
 	}
 
 	@Override

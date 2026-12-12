@@ -147,6 +147,11 @@ public class BukkitMCMaterial extends MCMaterial<Material> {
 	}
 
 	@Override
+	public float getCompostChance() {
+		return getHandle().isCompostable() ? getHandle().getCompostChance() : 0;
+	}
+
+	@Override
 	public boolean isAir() {
 		return getHandle().isAir();
 	}

@@ -30,6 +30,7 @@ import com.laytonsmith.abstraction.enums.MCBiomeType;
 import com.laytonsmith.abstraction.enums.MCDifficulty;
 import com.laytonsmith.abstraction.enums.MCEffect;
 import com.laytonsmith.abstraction.enums.MCEntityType;
+import com.laytonsmith.abstraction.enums.MCHeightMap;
 import com.laytonsmith.abstraction.enums.MCParticle;
 import com.laytonsmith.abstraction.enums.MCSound;
 import com.laytonsmith.abstraction.enums.MCSoundCategory;
@@ -522,6 +523,44 @@ public class BukkitMCWorld extends BukkitMCMetadatable implements MCWorld {
 	@Override
 	public MCBlock getHighestBlockAt(int x, int z) {
 		return new BukkitMCBlock(w.getHighestBlockAt(x, z, HeightMap.WORLD_SURFACE));
+	}
+
+	@Override
+	public MCBlock getHighestBlockAt(int x, int z, MCHeightMap heightMap) {
+		return new BukkitMCBlock(w.getHighestBlockAt(x, z, HeightMap.valueOf(heightMap.name())));
+	}
+
+	@Override
+	public Double getCollisionTop(double x1, double y1, double z1, double x2, double y2, double z2) {
+		org.bukkit.util.BoundingBox box = new org.bukkit.util.BoundingBox(x1, y1, z1, x2, y2, z2);
+		int bx1 = (int) Math.floor(box.getMinX());
+		int by1 = (int) Math.floor(box.getMinY());
+		int bz1 = (int) Math.floor(box.getMinZ());
+		int bx2 = (int) Math.floor(box.getMaxX());
+		int by2 = (int) Math.floor(box.getMaxY());
+		int bz2 = (int) Math.floor(box.getMaxZ());
+		double top = Double.NEGATIVE_INFINITY;
+		for(int x = bx1; x <= bx2; x++) {
+			for(int z = bz1; z <= bz2; z++) {
+				// Do not load chunks: an unloaded column counts as blocked up to the box top
+				if(!w.isChunkLoaded(x >> 4, z >> 4)) {
+					top = Math.max(top, box.getMaxY());
+					continue;
+				}
+				for(int y = by1; y <= by2; y++) {
+					for(org.bukkit.util.BoundingBox part : w.getBlockAt(x, y, z).getCollisionShape().getBoundingBoxes()) {
+						part.shift(x, y, z);
+						if(part.overlaps(box)) {
+							top = Math.max(top, part.getMaxY());
+						}
+					}
+				}
+			}
+		}
+		if(top == Double.NEGATIVE_INFINITY) {
+			return null;
+		}
+		return top;
 	}
 
 	@Override

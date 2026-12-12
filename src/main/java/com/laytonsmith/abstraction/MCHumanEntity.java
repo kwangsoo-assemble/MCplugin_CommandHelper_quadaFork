@@ -40,7 +40,24 @@ public interface MCHumanEntity extends MCInventoryHolder, MCLivingEntity, MCAnim
 
 	int getCooldown(MCMaterial material);
 
+	/**
+	 * @param key a cooldown group key in "namespace:key" form
+	 * @throws IllegalArgumentException if the key is not valid
+	 */
+	int getCooldown(String key);
+
 	void setCooldown(MCMaterial material, int ticks);
+
+	/**
+	 * @param key a cooldown group key in "namespace:key" form
+	 * @throws IllegalArgumentException if the key is not valid
+	 */
+	void setCooldown(String key, int ticks);
+
+	/**
+	 * @return the merchant inventory the entity is trading in, or null if it is not trading
+	 */
+	MCMerchantInventory getOpenMerchantInventory();
 	//boolean setWindowProperty(MCInventoryView.Property prop, int value);
 
 	float getAttackCooldown();

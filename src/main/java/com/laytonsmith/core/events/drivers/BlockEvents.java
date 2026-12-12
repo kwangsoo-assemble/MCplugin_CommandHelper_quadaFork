@@ -7,7 +7,6 @@ import com.laytonsmith.abstraction.MCLocation;
 import com.laytonsmith.abstraction.StaticLayer;
 import com.laytonsmith.abstraction.blocks.MCBlock;
 import com.laytonsmith.abstraction.blocks.MCMaterial;
-import com.laytonsmith.abstraction.enums.MCEquipmentSlot;
 import com.laytonsmith.abstraction.enums.MCIgniteCause;
 import com.laytonsmith.abstraction.enums.MCInstrument;
 import com.laytonsmith.abstraction.events.MCBlockBreakEvent;
@@ -65,6 +64,9 @@ public class BlockEvents {
 
 		@Override
 		public boolean matches(Map<String, Mixed> prefilter, BindableEvent e) throws PrefilterNonMatchException {
+			if(e instanceof MCBlockPistonEvent event) {
+				Prefilters.match(prefilter, "world", event.getBlock().getWorld().getName(), PrefilterType.MACRO);
+			}
 			return true;
 		}
 
@@ -115,7 +117,7 @@ public class BlockEvents {
 
 		@Override
 		public String docs() {
-			return "{} "
+			return "{world: <macro> The world name} "
 					+ "This event is called when a piston is extended. Cancelling the event cancels the move."
 					+ "{location: the locationArray of this piston | direction: direction of travel"
 					+ " | sticky: true if the piston is sticky, false otherwise | affectedBlocks: blocks pushed/pulled}"
@@ -145,7 +147,7 @@ public class BlockEvents {
 
 		@Override
 		public String docs() {
-			return "{} "
+			return "{world: <macro> The world name} "
 					+ "This event is called when a piston is retracted. Cancelling the event cancels the move."
 					+ "{location: the locationArray of this piston | direction: direction of travel"
 					+ " | sticky: true if the piston is sticky, false otherwise | affectedBlocks: blocks pushed/pulled}"
@@ -180,9 +182,9 @@ public class BlockEvents {
 
 		@Override
 		public String docs() {
-			return "{player: <string match> | block: <string match>}"
+			return "{player: <macro> The player name (case insensitive) | block: <string match> | world: <macro>}"
 					+ "This event is called when a block is broken. Cancelling the event cancels the breakage."
-					+ "{player: The player's name | block: the block type that was broken"
+					+ "{player: The player's name | uuid: The player's UUID | block: the block type that was broken"
 					+ " | location: the locationArray of this block | drops | xp}"
 					+ "{drops: an array of arrays of items the block will drop"
 					+ " | xp: the xp that this block will drop, if any}"
@@ -238,17 +240,14 @@ public class BlockEvents {
 			}
 			MCBlockBreakEvent event = (MCBlockBreakEvent) e;
 
-			if(prefilter.containsKey("player")) {
-				if(!event.getPlayer().getName().equals(prefilter.get("player").val())) {
-					return false;
-				}
-			}
+			EventUtils.matchPlayer(prefilter, event.getPlayer().getName());
 
 			if(prefilter.containsKey("block")) {
 				if(!event.getBlock().getType().getName().equals(prefilter.get("block").val())) {
 					return false;
 				}
 			}
+			Prefilters.match(prefilter, "world", event.getBlock().getWorld().getName(), PrefilterType.MACRO);
 			return true;
 		}
 
@@ -265,7 +264,7 @@ public class BlockEvents {
 
 			MCBlock block = event.getBlock();
 
-			map.put("player", new CString(event.getPlayer().getName(), t));
+			EventUtils.putPlayer(map, event.getPlayer());
 			map.put("block", new CString(block.getType().getName(), t));
 
 			CArray drops = new CArray(t);
@@ -322,14 +321,15 @@ public class BlockEvents {
 
 		@Override
 		public String docs() {
-			return "{player: <string match> | block: <string match>} "
+			return "{player: <macro> The player name (case insensitive) | block: <string match> | world: <macro>} "
 					+ "This event is called when a player places a block. Cancelling the event cancels placing the block."
-					+ "{player: The player's name | block: the block type that was placed"
+					+ "{player: The player's name | uuid: The player's UUID | block: the block type that was placed"
 					+ " | against: a block array of the block being placed against"
 					+ " | oldblock: the old block type that was replaced"
 					+ " | location: A locationArray for this block "
 					+ " | item: the item used to the place the block "
-					+ " | hand: hand used to place the block} "
+					+ " | hand: hand used to place the block"
+					+ " | hand_slot: the slot of that hand as pinv() takes it (0-8 for the main hand, -106 for the off hand)} "
 					+ "{block} "
 					+ "{}";
 		}
@@ -382,17 +382,14 @@ public class BlockEvents {
 			}
 			MCBlockPlaceEvent event = (MCBlockPlaceEvent) e;
 
-			if(prefilter.containsKey("player")) {
-				if(!event.getPlayer().getName().equals(prefilter.get("player").val())) {
-					return false;
-				}
-			}
+			EventUtils.matchPlayer(prefilter, event.getPlayer().getName());
 
 			if(prefilter.containsKey("block")) {
 				if(!event.getBlock().getType().getName().equals(prefilter.get("block").val())) {
 					return false;
 				}
 			}
+			Prefilters.match(prefilter, "world", event.getBlock().getWorld().getName(), PrefilterType.MACRO);
 
 			return true;
 		}
@@ -411,15 +408,11 @@ public class BlockEvents {
 			MCBlock block = event.getBlock();
 			MCMaterial mat = block.getType();
 
-			map.put("player", new CString(event.getPlayer().getName(), t));
+			EventUtils.putPlayer(map, event.getPlayer());
 			map.put("block", new CString(mat.getName(), t));
 			map.put("location", ObjectGenerator.GetGenerator().location(block.getLocation(), false));
 			map.put("item", ObjectGenerator.GetGenerator().item(event.getItemInHand(), Target.UNKNOWN));
-			if(event.getHand() == MCEquipmentSlot.WEAPON) {
-				map.put("hand", new CString("main_hand", Target.UNKNOWN));
-			} else {
-				map.put("hand", new CString("off_hand", Target.UNKNOWN));
-			}
+			EventUtils.putHand(map, event.getHand(), event.getPlayer(), true);
 
 			MCBlock agstblock = event.getBlockAgainst();
 			MCMaterial agstmat = agstblock.getType();
@@ -481,7 +474,7 @@ public class BlockEvents {
 
 		@Override
 		public String docs() {
-			return "{block: <string match>}"
+			return "{block: <string match> | world: <macro>}"
 					+ "This event is called when a block is burned away."
 					+ "{block: the block type that was burned"
 					+ " | location: the location array of the burned block"
@@ -543,6 +536,7 @@ public class BlockEvents {
 					return false;
 				}
 			}
+			Prefilters.match(prefilter, "world", event.getBlock().getWorld().getName(), PrefilterType.MACRO);
 
 			return true;
 		}
@@ -589,9 +583,10 @@ public class BlockEvents {
 
 		@Override
 		public String docs() {
-			return "{player: <macro> | cause: <macro> | world: <string match>}"
+			return "{player: <macro> The player name (case insensitive) | cause: <macro> | world: <string match>}"
 					+ "This event is called when a block ignited by a block or entity."
-					+ "{player: The player's name | ignitingentity: entity ID, if caused by entity"
+					+ "{player: The player's name | uuid: The player's UUID, if a player ignited it"
+					+ " | ignitingentity: entity ID, if caused by entity"
 					+ " | ignitingblock: the block's type, if caused by block"
 					+ " | ignitingblocklocation: the block's location that ignited"
 					+ " | location: the locationArray that got ignited"
@@ -618,7 +613,7 @@ public class BlockEvents {
 			MCBlockIgniteEvent event = (MCBlockIgniteEvent) e;
 
 			if(event.getPlayer() != null) {
-				Prefilters.match(prefilter, "player", event.getPlayer().getName(), Prefilters.PrefilterType.MACRO);
+				EventUtils.matchPlayer(prefilter, event.getPlayer().getName());
 			}
 
 			Prefilters.match(prefilter, "cause", event.getCause().name(), Prefilters.PrefilterType.MACRO);
@@ -641,7 +636,7 @@ public class BlockEvents {
 			Map<String, Mixed> map = evaluate_helper(e);
 
 			if(event.getPlayer() != null) {
-				map.put("player", new CString(event.getPlayer().getName(), t));
+				EventUtils.putPlayer(map, event.getPlayer());
 			}
 
 			if(event.getIgnitingEntity() != null) {
@@ -936,9 +931,10 @@ public class BlockEvents {
 
 		@Override
 		public String docs() {
-			return "{player: <string match> | 1: <regex> | 2: <regex> | 3: <regex> | 4: <regex> }"
+			return "{player: <macro> The player name (case insensitive) | 1: <regex> | 2: <regex> | 3: <regex>"
+					+ " | 4: <regex> | world: <macro>}"
 					+ "This event is called when a player changes a sign. Cancelling the event cancels any edits completely."
-					+ "{player: The player's name | location: A location array of the sign"
+					+ "{player: The player's name | uuid: The player's UUID | location: A location array of the sign"
 					+ " | text: An array with keys 0 thru 3 defining every line on the sign"
 					+ " | side: The side of the sign the text was changed, FRONT or BACK}"
 					+ "{1|2|3|4|text: An array with keys 0 thru 3 defining every line on the sign}"
@@ -962,11 +958,8 @@ public class BlockEvents {
 			}
 			MCSignChangeEvent sce = (MCSignChangeEvent) e;
 
-			if(prefilter.containsKey("player")) {
-				if(!sce.getPlayer().getName().equals(prefilter.get("player").val())) {
-					return false;
-				}
-			}
+			EventUtils.matchPlayer(prefilter, sce.getPlayer().getName());
+			Prefilters.match(prefilter, "world", sce.getBlock().getWorld().getName(), PrefilterType.MACRO);
 
 			Prefilters.match(prefilter, "1", sce.getLine(0), Prefilters.PrefilterType.REGEX);
 			Prefilters.match(prefilter, "2", sce.getLine(1), Prefilters.PrefilterType.REGEX);
@@ -984,7 +977,7 @@ public class BlockEvents {
 			MCSignChangeEvent event = (MCSignChangeEvent) e;
 			Map<String, Mixed> map = evaluate_helper(e);
 
-			map.put("player", new CString(event.getPlayer().getName(), Target.UNKNOWN));
+			EventUtils.putPlayer(map, event.getPlayer());
 			map.put("text", event.getLines());
 			map.put("location", ObjectGenerator.GetGenerator().location(event.getBlock().getLocation(), false));
 			map.put("side", new CString(event.getSide().name(), Target.UNKNOWN));
@@ -1065,7 +1058,8 @@ public class BlockEvents {
 
 		@Override
 		public String docs() {
-			return "{type: <string match> Type of dispensing block | itemname: <string match> Item type to be dispensed}"
+			return "{type: <string match> Type of dispensing block | itemname: <string match> Item type to be dispensed"
+					+ " | world: <macro>}"
 					+ "This event is called when a block dispenses an item."
 					+ "{type | item: Item array of item to be dispensed. If the item type exists in the dispenser,"
 					+ " one will be removed from the block's inventory. (ignores item quantity)"
@@ -1104,6 +1098,7 @@ public class BlockEvents {
 				MCBlockDispenseEvent event = (MCBlockDispenseEvent) e;
 				Prefilters.match(prefilter, "type", event.getBlock().getType().getName(), PrefilterType.STRING_MATCH);
 				Prefilters.match(prefilter, "itemname", event.getItem().getType().getName(), PrefilterType.STRING_MATCH);
+				Prefilters.match(prefilter, "world", event.getBlock().getWorld().getName(), PrefilterType.MACRO);
 				return true;
 			}
 			return false;
@@ -1297,7 +1292,7 @@ public class BlockEvents {
 
 		@Override
 		public String docs() {
-			return "{}"
+			return "{world: <macro>}"
 					+ " This event is called when a noteblock is activated via player interaction or redstone."
 					+ " The instrument may be one of " + StringUtils.Join(MCInstrument.values(), ", ", ", or ") + "."
 					+ " {location: The location of the noteblock | instrument: The name of the sound"
@@ -1313,7 +1308,11 @@ public class BlockEvents {
 
 		@Override
 		public boolean matches(Map<String, Mixed> prefilter, BindableEvent event) throws PrefilterNonMatchException {
-			return event instanceof MCNotePlayEvent;
+			if(event instanceof MCNotePlayEvent e) {
+				Prefilters.match(prefilter, "world", e.getBlock().getWorld().getName(), PrefilterType.MACRO);
+				return true;
+			}
+			return false;
 		}
 
 		@Override
@@ -1461,7 +1460,7 @@ public class BlockEvents {
 
 		@Override
 		public String docs() {
-			return "{}"
+			return "{world: <macro>}"
 					+ "Called when a block explodes (like beds in the nether) or a plugin creates an explosion."
 					+ "{location: The location of the explosion."
 					+ " | blocks: An array of block locations that will be destroyed by this explosion."
@@ -1477,7 +1476,11 @@ public class BlockEvents {
 
 		@Override
 		public boolean matches(Map<String, Mixed> prefilter, BindableEvent e) throws PrefilterNonMatchException {
-			return e instanceof MCBlockExplodeEvent;
+			if(e instanceof MCBlockExplodeEvent event) {
+				Prefilters.match(prefilter, "world", event.getBlock().getWorld().getName(), PrefilterType.MACRO);
+				return true;
+			}
+			return false;
 		}
 
 		@Override
@@ -1540,7 +1543,7 @@ public class BlockEvents {
 
 		@Override
 		public String docs() {
-			return "{newblock: <string match> Type of new block state}"
+			return "{newblock: <string match> Type of new block state | world: <macro>}"
 					+ "Called when a block is formed or spreads based on world conditions."
 					+ " Cancelling this event will cause the block to not be formed."
 					+ "{location: The location of the formed block "
@@ -1573,6 +1576,7 @@ public class BlockEvents {
 				String newBlock = event.getNewState().getType().getName();
 
 				Prefilters.match(prefilter, "newblock", newBlock, Prefilters.PrefilterType.STRING_MATCH);
+				Prefilters.match(prefilter, "world", event.getBlock().getWorld().getName(), PrefilterType.MACRO);
 
 				return true;
 			}

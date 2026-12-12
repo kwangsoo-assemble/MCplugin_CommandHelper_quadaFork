@@ -67,9 +67,10 @@ public class VehicleEvents {
 		@Override
 		public String docs() {
 			return "{vehicletype: <macro> the entitytype of the vehicle | passengertype: <macro>"
-					+ " the enitytype of the passenger} Fires when an entity enters a vehicle."
+					+ " the enitytype of the passenger | player: <macro> The player name of the passenger (case insensitive)} Fires when an entity enters a vehicle."
 					+ " {vehicletype | passengertype | vehicle: entityID | passenger: entityID"
-					+ " | player: player name if passenger is a player, null otherwise}"
+					+ " | player: player name if passenger is a player, null otherwise"
+					+ " | uuid: the UUID of that player, null otherwise}"
 					+ " {}"
 					+ " {}";
 		}
@@ -80,6 +81,7 @@ public class VehicleEvents {
 				MCVehicleEnterExitEvent e = (MCVehicleEnterExitEvent) event;
 				Prefilters.match(prefilter, "vehicletype", e.getVehicle().getType().name(), PrefilterType.MACRO);
 				Prefilters.match(prefilter, "passengertype", e.getEntity().getType().name(), PrefilterType.MACRO);
+				com.laytonsmith.core.events.drivers.EventUtils.matchPlayer(prefilter, e.getEntity() instanceof MCPlayer p ? p.getName() : null);
 				return true;
 			}
 			return false;
@@ -101,9 +103,9 @@ public class VehicleEvents {
 				ret.put("vehicle", new CString(e.getVehicle().getUniqueId().toString(), t));
 				ret.put("passenger", new CString(e.getEntity().getUniqueId().toString(), t));
 				if(e.getEntity().getType().getAbstracted() == MCEntityType.MCVanillaEntityType.PLAYER) {
-					ret.put("player", new CString(((MCPlayer) e.getEntity()).getName(), t));
+					com.laytonsmith.core.events.drivers.EventUtils.putPlayer(ret, (MCPlayer) e.getEntity());
 				} else {
-					ret.put("player", CNull.NULL);
+					com.laytonsmith.core.events.drivers.EventUtils.putPlayer(ret, null);
 				}
 				return ret;
 			} else {
@@ -138,9 +140,10 @@ public class VehicleEvents {
 		@Override
 		public String docs() {
 			return "{vehicletype: <macro> the entitytype of the vehicle | passengertype: <macro>"
-					+ " the enitytype of the passenger} Fires when an entity leaves a vehicle."
+					+ " the enitytype of the passenger | player: <macro> The player name of the passenger (case insensitive)} Fires when an entity leaves a vehicle."
 					+ " {vehicletype | passengertype | vehicle: entityID | passenger: entityID"
-					+ " | player: player name if passenger is a player, null otherwise}"
+					+ " | player: player name if passenger is a player, null otherwise"
+					+ " | uuid: the UUID of that player, null otherwise}"
 					+ " {}"
 					+ " {}";
 		}
@@ -151,6 +154,7 @@ public class VehicleEvents {
 				MCVehicleEnterExitEvent e = (MCVehicleEnterExitEvent) event;
 				Prefilters.match(prefilter, "vehicletype", e.getVehicle().getType().name(), PrefilterType.MACRO);
 				Prefilters.match(prefilter, "passengertype", e.getEntity().getType().name(), PrefilterType.MACRO);
+				com.laytonsmith.core.events.drivers.EventUtils.matchPlayer(prefilter, e.getEntity() instanceof MCPlayer p ? p.getName() : null);
 				return true;
 			}
 			return false;
@@ -172,9 +176,9 @@ public class VehicleEvents {
 				ret.put("vehicle", new CString(e.getVehicle().getUniqueId().toString(), t));
 				ret.put("passenger", new CString(e.getEntity().getUniqueId().toString(), t));
 				if(e.getEntity().getType().getAbstracted() == MCEntityType.MCVanillaEntityType.PLAYER) {
-					ret.put("player", new CString(((MCPlayer) e.getEntity()).getName(), t));
+					com.laytonsmith.core.events.drivers.EventUtils.putPlayer(ret, (MCPlayer) e.getEntity());
 				} else {
-					ret.put("player", CNull.NULL);
+					com.laytonsmith.core.events.drivers.EventUtils.putPlayer(ret, null);
 				}
 				return ret;
 			} else {
@@ -373,6 +377,7 @@ public class VehicleEvents {
 		public String docs() {
 			return "{vehicletype: <macro> the entitytype of the vehicle | passengertype: <macro>"
 					+ " the enitytype of the passenger | world: <string match> the world the vehicle is in"
+					+ " | player: <macro> The player name of the passenger (case insensitive)"
 					+ "| from: <location match> This should be a location array (x, y, z, world)."
 					+ "| to: <location match> The location the vehicle is now in."
 					+ "| threshold: <custom> The minimum distance the vehicle must have travelled before the event"
@@ -381,7 +386,8 @@ public class VehicleEvents {
 					+ " extremely important to use -- especially threshold."
 					+ "{world | from: Get the previous position | to: Get the next position"
 					+ " | vehicletype | passengertype | id: entityID | passenger: entityID"
-					+ " | player: player name if passenger is a player, null otherwise}"
+					+ " | player: player name if passenger is a player, null otherwise"
+					+ " | uuid: the UUID of that player, null otherwise}"
 					+ " {}"
 					+ " {}";
 		}
@@ -475,6 +481,8 @@ public class VehicleEvents {
 				if(!passengers.isEmpty()) {
 					Prefilters.match(prefilter, "passengertype", passengers.get(0).getType().name(), PrefilterType.MACRO);
 				}
+				com.laytonsmith.core.events.drivers.EventUtils.matchPlayer(prefilter, !passengers.isEmpty() && passengers.get(0) instanceof MCPlayer p
+						? p.getName() : null);
 
 				return true;
 			}
@@ -511,7 +519,7 @@ public class VehicleEvents {
 				if(passengers.isEmpty()) {
 					ret.put("passenger", CNull.NULL);
 					ret.put("passengertype", CNull.NULL);
-					ret.put("player", CNull.NULL);
+					com.laytonsmith.core.events.drivers.EventUtils.putPlayer(ret, null);
 				} else {
 					MCEntity passenger = passengers.get(0);
 					MCEntityType<?> passengertype = passenger.getType();
@@ -520,9 +528,9 @@ public class VehicleEvents {
 					ret.put("passenger", new CString(passenger.getUniqueId().toString(), t));
 
 					if(passengertype.getAbstracted() == MCEntityType.MCVanillaEntityType.PLAYER) {
-						ret.put("player", new CString(((MCPlayer) passenger).getName(), t));
+						com.laytonsmith.core.events.drivers.EventUtils.putPlayer(ret, (MCPlayer) passenger);
 					} else {
-						ret.put("player", CNull.NULL);
+						com.laytonsmith.core.events.drivers.EventUtils.putPlayer(ret, null);
 					}
 				}
 
@@ -565,7 +573,13 @@ public class VehicleEvents {
 					+ " | damager: If the source of damage is a player this will contain their name, otherwise it will"
 					+ " be the entityID of the damager (only available when an entity causes damage)"
 					+ " | shooter: The name of the player who shot, otherwise the entityID"
-					+ " (only available when damager is a projectile)}"
+					+ " (only available when damager is a projectile)"
+					+ " | damager_uuid: The UUID of the damager, also for players, or null"
+					+ " | damager_type: The entity type of the damager, or null"
+					+ " | shooter_uuid: The UUID of the entity that shot the projectile, or null"
+					+ " | shooter_type: The entity type of the shooter, 'BLOCK' for a dispenser, or null"
+					+ " | shooter_location: The location array of the dispenser if shooter_type is 'BLOCK', otherwise null"
+					+ " (the shooter_* keys are only available when damager is a projectile)}"
 					+ " {}"
 					+ " {}";
 		}
@@ -608,7 +622,9 @@ public class VehicleEvents {
 					} else if(shooter instanceof MCBlockProjectileSource) {
 						ret.put("shooter", ObjectGenerator.GetGenerator().location(((MCBlockProjectileSource) shooter).getBlock().getLocation(), false));
 					}
+					com.laytonsmith.core.events.drivers.EventUtils.putShooter(ret, shooter);
 				}
+				com.laytonsmith.core.events.drivers.EventUtils.putDamager(ret, damager);
 				ret.put("location", ObjectGenerator.GetGenerator().location(e.getVehicle().getLocation()));
 				return ret;
 			} else {

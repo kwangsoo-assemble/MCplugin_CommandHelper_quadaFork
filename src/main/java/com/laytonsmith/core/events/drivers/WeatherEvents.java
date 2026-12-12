@@ -194,7 +194,8 @@ public class WeatherEvents {
 
 		@Override
 		public String docs() {
-			return "{world: <macro> the world | has_rain: <boolean match> if it is raining}"
+			return "{world: <macro> the world | has_rain: <boolean match> if it is raining"
+					+ " | is_effect: <boolean match> the same as has_rain (the old name, kept working)}"
 					+ " Fires when rain starts or stops."
 					+ " {world: the name of the world in which the weather changed | has_rain: if it is raining}"
 					+ " {}"
@@ -207,6 +208,7 @@ public class WeatherEvents {
 				MCWeatherChangeEvent e = (MCWeatherChangeEvent) event;
 				Prefilters.match(prefilter, "world", e.getWorld().getName(), Prefilters.PrefilterType.MACRO);
 				Prefilters.match(prefilter, "is_effect", e.toWeatherState(), Prefilters.PrefilterType.BOOLEAN_MATCH);
+				Prefilters.match(prefilter, "has_rain", e.toWeatherState(), Prefilters.PrefilterType.BOOLEAN_MATCH);
 				return true;
 			}
 			return false;

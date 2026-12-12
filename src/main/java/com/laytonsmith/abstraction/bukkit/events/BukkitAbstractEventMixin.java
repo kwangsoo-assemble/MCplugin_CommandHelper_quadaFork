@@ -50,6 +50,10 @@ public class BukkitAbstractEventMixin implements EventMixinInterface {
 		return true;
 	}
 
+	/**
+	 * The common keys of every event. Each event driver calls this first and then puts its own keys into the returned
+	 * map, so a key that an event puts itself (for example "uuid" in player_login) always wins over the one put here.
+	 */
 	@Override
 	public Map<String, Mixed> evaluate_helper(BindableEvent event) throws EventException {
 		Map<String, Mixed> map = new HashMap<>();
@@ -63,13 +67,16 @@ public class BukkitAbstractEventMixin implements EventMixinInterface {
 			if(((EntityEvent) e).getEntity() instanceof Player) {
 				Entity entity = ((EntityEvent) e).getEntity();
 				map.put("player", new CString(entity.getName(), Target.UNKNOWN));
+				map.put("uuid", new CString(entity.getUniqueId().toString(), Target.UNKNOWN));
 			}
 		} else if(e instanceof HangingEvent) {
 			macro = "entity";
 		} else if(e instanceof InventoryEvent) {
 			macro = "inventory";
 		} else if(e instanceof PlayerEvent) {
-			map.put("player", new CString(((PlayerEvent) e).getPlayer().getName(), Target.UNKNOWN));
+			Player player = ((PlayerEvent) e).getPlayer();
+			map.put("player", new CString(player.getName(), Target.UNKNOWN));
+			map.put("uuid", new CString(player.getUniqueId().toString(), Target.UNKNOWN));
 			macro = "player";
 		} else if(e instanceof ServerEvent) {
 			macro = "server";

@@ -41,9 +41,9 @@ public class PluginEvents {
 
 		@Override
 		public String docs() {
-			return "{channel: <string match>}"
+			return "{channel: <string match> | player: <macro> The player name (case insensitive)}"
 					+ " Fires when a player's client sends a plugin message."
-					+ " {player: the player | channel: the channel used |"
+					+ " {player: the player | uuid: the UUID of the player | channel: the channel used |"
 					+ " bytes: byte array of the data sent}"
 					+ " {}"
 					+ " {player|channel|bytes}";
@@ -55,6 +55,7 @@ public class PluginEvents {
 				MCPluginIncomingMessageEvent event = (MCPluginIncomingMessageEvent) e;
 
 				Prefilters.match(prefilter, "channel", event.getChannel(), Prefilters.PrefilterType.STRING_MATCH);
+				EventUtils.matchPlayer(prefilter, event.getPlayer().getName());
 
 				return true;
 			}
@@ -73,7 +74,7 @@ public class PluginEvents {
 				Map<String, Mixed> ret = evaluate_helper(e);
 
 				ret.put("channel", new CString(event.getChannel(), Target.UNKNOWN));
-				ret.put("player", new CString(event.getPlayer().getName(), Target.UNKNOWN));
+				EventUtils.putPlayer(ret, event.getPlayer());
 
 				// Insert bytes into a CByteArray
 				CByteArray a = CByteArray.wrap(event.getBytes().clone(), Target.UNKNOWN);

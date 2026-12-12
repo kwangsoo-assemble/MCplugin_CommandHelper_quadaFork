@@ -393,7 +393,10 @@ public class EntityEvents {
 					+ " Fires when a projectile collides with something."
 					+ " {type | id | location: the projectile's location upon impact"
 					+ " | shooter | hittype | hit: the entity id or block location array of the hit object."
-					+ " | hitface: the face that was hit on the block, if a block was hit}"
+					+ " | hitface: the face that was hit on the block, if a block was hit"
+					+ " | shooter_uuid: the UUID of the entity that fired the projectile, or null"
+					+ " | shooter_type: the entity type of the shooter, 'BLOCK' for a dispenser, or null"
+					+ " | shooter_location: the location array of the dispenser if shooter_type is 'BLOCK', otherwise null}"
 					+ " {shooter: the entityID of the mob/player that fired"
 					+ " the projectile, or location array if it is from a dispenser}"
 					+ " {id}";
@@ -452,6 +455,7 @@ public class EntityEvents {
 			} else {
 				ret.put("shooter", CNull.NULL);
 			}
+			EventUtils.putShooter(ret, shooter);
 			MCBlock hitblock = e.getHitBlock();
 			if(hitblock != null) {
 				ret.put("hit", ObjectGenerator.GetGenerator().location(hitblock.getLocation(), false));
@@ -522,7 +526,11 @@ public class EntityEvents {
 					+ " <=26.2 or any version of Spigot) | shootertype: entity type of the shooter or 'block' if a"
 					+ " dispenser (can be null for dispensers in Paper <=26.2 or any version Spigot) |"
 					+ " player: the player which has launched the projectile (null if the shooter is not a player) |"
-					+ " location: from where the projectile is launched | velocity: the velocity of the projectile}"
+					+ " uuid: the UUID of that player, or null |"
+					+ " location: from where the projectile is launched | velocity: the velocity of the projectile"
+					+ " | shooter_uuid: the UUID of the shooting entity, or null"
+					+ " | shooter_type: the entity type of the shooter, 'BLOCK' for a dispenser, or null"
+					+ " | shooter_location: the location array of the dispenser if shooter_type is 'BLOCK', otherwise null}"
 					+ " {velocity}"
 					+ " {}";
 		}
@@ -572,21 +580,18 @@ public class EntityEvents {
 					MCEntity es = (MCEntity) shooter;
 					mapEvent.put("shooter", new CString(es.getUniqueId().toString(), Target.UNKNOWN));
 					mapEvent.put("shootertype", new CString(es.getType().name(), Target.UNKNOWN));
-					if(es instanceof MCPlayer) {
-						mapEvent.put("player", new CString(((MCPlayer) es).getName(), Target.UNKNOWN));
-					} else {
-						mapEvent.put("player", CNull.NULL);
-					}
+					EventUtils.putPlayer(mapEvent, es instanceof MCPlayer ? (MCPlayer) es : null);
 				} else if(shooter instanceof MCBlockProjectileSource) {
 					mapEvent.put("shooter", ObjectGenerator.GetGenerator().location(
 							((MCBlockProjectileSource) shooter).getBlock().getLocation(), false));
 					mapEvent.put("shootertype", new CString("block", Target.UNKNOWN));
-					mapEvent.put("player", CNull.NULL);
+					EventUtils.putPlayer(mapEvent, null);
 				} else {
 					mapEvent.put("shooter", CNull.NULL);
 					mapEvent.put("shootertype", CNull.NULL);
-					mapEvent.put("player", CNull.NULL);
+					EventUtils.putPlayer(mapEvent, null);
 				}
+				EventUtils.putShooter(mapEvent, shooter);
 				mapEvent.put("location", ObjectGenerator.GetGenerator().location(projectile.getLocation()));
 				CArray velocity = ObjectGenerator.GetGenerator().vector(projectile.getVelocity(), Target.UNKNOWN);
 				velocity.set("magnitude", new CDouble(projectile.getVelocity().length(), Target.UNKNOWN), Target.UNKNOWN);
@@ -640,7 +645,8 @@ public class EntityEvents {
 			return "{id: <macro> The entityID | type: <macro> The type of entity dying.}"
 					+ " Fires when any living entity dies."
 					+ " {type | id: The entityID | drops: an array of item arrays of each stack"
-					+ " | xp | cause: the last entity_damage object for this entity"
+					+ " | xp | cause: the last entity_damage object for this entity (with the same damager_uuid,"
+					+ " damager_type and shooter_* keys)"
 					+ " | location: where the entity was when it died}"
 					+ " {drops: an array of item arrays of what will be dropped,"
 					+ " replaces the normal drops, can be null | xp: the amount of xp to drop}"
@@ -858,7 +864,14 @@ public class EntityEvents {
 					+ " the entityID of the damager (only available when an entity causes damage)"
 					+ " | damagertype: The type of entity that caused the damage, if there's a damager."
 					+ " | shooter: The name of the player who shot, otherwise the entityID"
-					+ " (only available when damager is a projectile)}"
+					+ " (only available when damager is a projectile)"
+					+ " | damager_uuid: The UUID of the damager, also for players (only when an entity causes damage)"
+					+ " | damager_type: The entity type of the damager (only when an entity causes damage)"
+					+ " | shooter_uuid: The UUID of the entity that shot the projectile, or null"
+					+ " | shooter_type: The entity type of the shooter, 'BLOCK' for a dispenser, or null"
+					+ " | shooter_location: The location array of the dispenser if shooter_type is 'BLOCK', otherwise null"
+					+ " (the shooter_* keys are only available when damager is a projectile)"
+					+ " | uuid: The UUID of the damaged player (only present if type is PLAYER)}"
 					+ " {amount: raw amount of damage (in half hearts)}"
 					+ " {}";
 		}
@@ -932,11 +945,15 @@ public class EntityEvents {
 		@Override
 		public String docs() {
 			return "{clicked: <macro> the type of entity being clicked"
-					+ " | hand: <string match> The hand the player clicked with, can be either main_hand or off_hand}"
+					+ " | hand: <string match> The hand the player clicked with, can be either main_hand or off_hand"
+					+ " | player: <macro> The player name (case insensitive)}"
 					+ " Fires when a player right clicks an entity. Note, not all entities are clickable."
 					+ " Interactions with Armor Stands do not trigger this event for clients before MC 26.1."
-					+ " {player: the player clicking | clicked | hand | id: the id of the entity"
-					+ " | data: if a player is clicked, this will contain their name}"
+					+ " {player: the player clicking | uuid: the UUID of the player | clicked | hand"
+					+ " | hand_slot: the slot of that hand as pinv() takes it (0-8 for the main hand, -106 for the off hand)"
+					+ " | id: the id of the entity"
+					+ " | data: if a player is clicked, this will contain their name"
+					+ " | location: the location of the player (with yaw and pitch) | world: the world of the player}"
 					+ " {}"
 					+ " {player|clicked|id|data}";
 		}
@@ -948,6 +965,7 @@ public class EntityEvents {
 				MCPlayerInteractEntityEvent e = (MCPlayerInteractEntityEvent) event;
 
 				Prefilters.match(prefilter, "clicked", e.getEntity().getType().name(), Prefilters.PrefilterType.MACRO);
+				EventUtils.matchPlayer(prefilter, e.getPlayer().getName());
 
 				if(e.getHand() == MCEquipmentSlot.WEAPON) {
 					Prefilters.match(prefilter, "hand", "main_hand", PrefilterType.STRING_MATCH);
@@ -981,11 +999,8 @@ public class EntityEvents {
 				}
 				map.put("data", new CString(data, Target.UNKNOWN));
 
-				if(event.getHand() == MCEquipmentSlot.WEAPON) {
-					map.put("hand", new CString("main_hand", Target.UNKNOWN));
-				} else {
-					map.put("hand", new CString("off_hand", Target.UNKNOWN));
-				}
+				EventUtils.putHand(map, event.getHand(), event.getPlayer(), true);
+				EventUtils.putLocation(map, event.getPlayer());
 
 				return map;
 			} else {
@@ -1024,13 +1039,16 @@ public class EntityEvents {
 			return "{clicked: <macro> the type of entity being clicked"
 					+ " | hand: <string match> The hand the player clicked with, can be either main_hand or off_hand"
 					+ " | x: <expression> offset of clicked location from entity location on the x axis"
-					+ " | y: <expression> | z: <expression> }"
+					+ " | y: <expression> | z: <expression> | player: <macro> The player name (case insensitive)}"
 					+ " Fires when a player right clicks an entity. This event is like player_interact_entity but also"
 					+ " has the click position. On versions prior to MC 26.1, cancelling this event only cancels"
 					+ " interactions with Armor Stand entities."
-					+ " {player: the player clicking | clicked | hand | id: the id of the entity"
+					+ " {player: the player clicking | uuid: the UUID of the player | clicked | hand"
+					+ " | hand_slot: the slot of that hand as pinv() takes it (0-8 for the main hand, -106 for the off hand)"
+					+ " | id: the id of the entity"
 					+ " | data: if a player is clicked, this will contain their name"
-					+ " | position: offset of clicked location from entity location in an xyz array.}"
+					+ " | position: offset of clicked location from entity location in an xyz array."
+					+ " | location: the location of the player (with yaw and pitch) | world: the world of the player}"
 					+ " {}"
 					+ " {player|clicked|id|data}";
 		}
@@ -1041,6 +1059,7 @@ public class EntityEvents {
 			if(event instanceof MCPlayerInteractAtEntityEvent) {
 				MCPlayerInteractAtEntityEvent e = (MCPlayerInteractAtEntityEvent) event;
 				Prefilters.match(prefilter, "clicked", e.getEntity().getType().name(), Prefilters.PrefilterType.MACRO);
+				EventUtils.matchPlayer(prefilter, e.getPlayer().getName());
 
 				if(e.getHand() == MCEquipmentSlot.WEAPON) {
 					Prefilters.match(prefilter, "hand", "main_hand", PrefilterType.STRING_MATCH);
@@ -1079,11 +1098,8 @@ public class EntityEvents {
 				}
 				map.put("data", new CString(data, Target.UNKNOWN));
 
-				if(event.getHand() == MCEquipmentSlot.WEAPON) {
-					map.put("hand", new CString("main_hand", Target.UNKNOWN));
-				} else {
-					map.put("hand", new CString("off_hand", Target.UNKNOWN));
-				}
+				EventUtils.putHand(map, event.getHand(), event.getPlayer(), true);
+				EventUtils.putLocation(map, event.getPlayer());
 
 				return map;
 			} else {
@@ -1118,11 +1134,13 @@ public class EntityEvents {
 
 		@Override
 		public String docs() {
-			return "{player: <macro> | itemname: <string match>} "
+			return "{player: <macro> The player name (case insensitive) | itemname: <string match>} "
 					+ "This event is called when a player drops an item. "
 					+ "{player: The player "
+					+ "| uuid: The player's UUID "
 					+ "| id: The item's entityID "
-					+ "| item: An item array representing the item being dropped.} "
+					+ "| item: An item array representing the item being dropped. "
+					+ "| location: The location of the player (with yaw and pitch) | world: The world of the player} "
 					+ "{item: setting this to null removes the dropped item} "
 					+ "{player|item}";
 		}
@@ -1162,7 +1180,7 @@ public class EntityEvents {
 
 				Prefilters.match(prefilter, "itemname", event.getItemDrop().getItemStack().getType().getName(),
 						Prefilters.PrefilterType.STRING_MATCH);
-				Prefilters.match(prefilter, "player", event.getPlayer().getName(), Prefilters.PrefilterType.MACRO);
+				EventUtils.matchPlayer(prefilter, event.getPlayer().getName());
 
 				return true;
 			}
@@ -1177,6 +1195,7 @@ public class EntityEvents {
 
 				map.put("item", ObjectGenerator.GetGenerator().item(event.getItemDrop().getItemStack(), Target.UNKNOWN));
 				map.put("id", new CString(event.getItemDrop().getUniqueId().toString(), Target.UNKNOWN));
+				EventUtils.putLocation(map, event.getPlayer());
 
 				return map;
 			} else {
@@ -1211,11 +1230,12 @@ public class EntityEvents {
 
 		@Override
 		public String docs() {
-			return "{player: <macro> | itemname: <string match>} "
+			return "{player: <macro> The player name (case insensitive) | itemname: <string match>} "
 					+ "This event is called when a player picks up an item."
-					+ "{player: The player | item: An item array representing "
+					+ "{player: The player | uuid: The player's UUID | item: An item array representing "
 					+ "the item being picked up | "
-					+ "remaining: Other items left on the ground. } "
+					+ "remaining: Other items left on the ground. "
+					+ "| location: The location of the player (with yaw and pitch) | world: The world of the player} "
 					+ "{item: setting this to null will remove the item from the world} "
 					+ "{player|item|remaining}";
 		}
@@ -1240,7 +1260,7 @@ public class EntityEvents {
 
 				Prefilters.match(prefilter, "itemname", event.getItem().getItemStack().getType().getName(),
 						Prefilters.PrefilterType.STRING_MATCH);
-				Prefilters.match(prefilter, "player", event.getPlayer().getName(), Prefilters.PrefilterType.MACRO);
+				EventUtils.matchPlayer(prefilter, event.getPlayer().getName());
 
 				return true;
 			}
@@ -1261,6 +1281,7 @@ public class EntityEvents {
 				map.put("id", new CString(event.getItem().getUniqueId().toString(), Target.UNKNOWN));
 				map.put("item", ObjectGenerator.GetGenerator().item(event.getItem().getItemStack(), Target.UNKNOWN));
 				map.put("remaining", new CInt(event.getRemaining(), Target.UNKNOWN));
+				EventUtils.putLocation(map, event.getPlayer());
 				return map;
 			} else {
 				throw new EventException("Cannot convert e to MCPlayerPickupItemEvent");
@@ -1306,12 +1327,23 @@ public class EntityEvents {
 
 		@Override
 		public String docs() {
-			return "{player: <string match> | id: <macro> | damager: <macro>} "
+			return "{player: <macro> The damaged player's name (case insensitive)"
+					+ " | id: <macro> The damaged player's UUID"
+					+ " | damager: <macro> The damager's player name or entity UUID"
+					+ " | damager_type: <macro> The damager's entity type} "
 					+ "This event is called when a player is damaged by another entity."
-					+ "{player: The player being damaged | damager: The type of entity causing damage"
+					+ " Changed in 3.3.5.3 to match entity_damage: id is now the damaged player's UUID (was the damager's"
+					+ " UUID) and damager is the damager's player name or UUID (was its entity type); the old values are"
+					+ " in damager_uuid and damager_type."
+					+ " {player: The player being damaged | uuid: The UUID of the player being damaged"
+					+ " | id: The UUID of the player being damaged"
+					+ " | damager: If the damager is a player this is their name, otherwise its entity UUID"
+					+ " | damager_uuid: The entity UUID of the damager | damager_type: The entity type of the damager"
+					+ " | shooter_uuid | shooter_type | shooter_location: As in entity_damage (only when damager is a"
+					+ " projectile)"
 					+ " | amount: raw amount of damage caused | finalamount: health player will lose after modifiers"
 					+ " | cause: the cause of damage | data: the attacking player's name or the shooter if damager is a"
-					+ " projectile | id: The entity UUID of the damager | location} "
+					+ " projectile | location} "
 					+ "{amount} "
 					+ "{player|amount|damager|cause|data|id}";
 		}
@@ -1321,11 +1353,16 @@ public class EntityEvents {
 				throws PrefilterNonMatchException {
 			if(e instanceof MCEntityDamageByEntityEvent) {
 				MCEntityDamageByEntityEvent event = (MCEntityDamageByEntityEvent) e;
-				Prefilters.match(prefilter, "player", ((MCPlayer) event.getEntity()).getName(),
-						PrefilterType.STRING_MATCH);
-				Prefilters.match(prefilter, "id", event.getDamager().getUniqueId().toString(), PrefilterType.MACRO);
-				Prefilters.match(prefilter, "damager", event.getDamager().getType().name(), PrefilterType.MACRO);
-				return event.getEntity() instanceof MCPlayer;
+				if(!(event.getEntity() instanceof MCPlayer victim)) {
+					return false;
+				}
+				MCEntity damager = event.getDamager();
+				EventUtils.matchPlayer(prefilter, victim.getName());
+				Prefilters.match(prefilter, "id", victim.getUniqueId().toString(), PrefilterType.MACRO);
+				Prefilters.match(prefilter, "damager", damager instanceof MCPlayer p ? p.getName()
+						: damager.getUniqueId().toString(), PrefilterType.MACRO);
+				Prefilters.match(prefilter, "damager_type", damager.getType().name(), PrefilterType.MACRO);
+				return true;
 			}
 			return false;
 		}
@@ -1344,14 +1381,20 @@ public class EntityEvents {
 				Target t = Target.UNKNOWN;
 
 				// Guaranteed to be a player via matches
-				String name = ((MCPlayer) event.getEntity()).getName();
-				map.put("player", new CString(name, t));
-				String dtype = event.getDamager().getType().name();
-				map.put("damager", new CString(dtype, t));
+				MCPlayer victim = (MCPlayer) event.getEntity();
+				MCEntity damager = event.getDamager();
+				EventUtils.putPlayer(map, victim);
+				// 3.3.5.3: the same meaning as in entity_damage (was the damager's type and UUID)
+				map.put("damager", new CString(damager instanceof MCPlayer p ? p.getName()
+						: damager.getUniqueId().toString(), t));
+				EventUtils.putDamager(map, damager);
+				if(damager instanceof MCProjectile projectile) {
+					EventUtils.putShooter(map, projectile.getShooter());
+				}
 				map.put("cause", new CString(event.getCause().name(), t));
 				map.put("amount", new CDouble(event.getDamage(), t));
 				map.put("finalamount", new CDouble(event.getFinalDamage(), t));
-				map.put("id", new CString(event.getDamager().getUniqueId().toString(), t));
+				map.put("id", new CString(victim.getUniqueId().toString(), t));
 				map.put("location", ObjectGenerator.GetGenerator().location(event.getEntity().getLocation()));
 
 				Mixed data = CNull.NULL;
@@ -1413,9 +1456,11 @@ public class EntityEvents {
 
 		@Override
 		public String docs() {
-			return "{player: <macro> | mobtype: <macro> | reason: <macro>} "
+			return "{player: <macro> The player name (case insensitive) | mobtype: <macro> | reason: <macro>} "
 					+ "This event is called when a player is targeted by a mob."
-					+ "{player: The player's name | mobtype: The type of mob targeting "
+					+ "{player: The player's name | uuid: The player's UUID"
+					+ " | location: The location of the player (with yaw and pitch) | world: The world of the player"
+					+ " | mobtype: The type of mob targeting "
 					+ "the player (this will be all capitals!) | id: The UUID of the mob"
 					+ " | reason: The reason the entity is targeting the player. Can be one of "
 					+ StringUtils.Join(MCTargetReason.values(), ", ", ", or ", " or ") + "}"
@@ -1438,7 +1483,7 @@ public class EntityEvents {
 			if(e instanceof MCEntityTargetEvent) {
 				MCEntityTargetEvent ete = (MCEntityTargetEvent) e;
 				Prefilters.match(prefilter, "mobtype", ete.getEntityType().name(), Prefilters.PrefilterType.MACRO);
-				Prefilters.match(prefilter, "player", ((MCPlayer) ete.getTarget()).getName(), Prefilters.PrefilterType.MACRO);
+				EventUtils.matchPlayer(prefilter, ((MCPlayer) ete.getTarget()).getName());
 				Prefilters.match(prefilter, "reason", ete.getReason().name(), Prefilters.PrefilterType.MACRO);
 				return true;
 			}
@@ -1451,10 +1496,12 @@ public class EntityEvents {
 				MCEntityTargetEvent ete = (MCEntityTargetEvent) e;
 				Map<String, Mixed> map = evaluate_helper(e);
 
-				map.put("player", new CString(((MCPlayer) ete.getTarget()).getName(), Target.UNKNOWN));
+				MCPlayer target = (MCPlayer) ete.getTarget();
+				EventUtils.putPlayer(map, target);
 				map.put("mobtype", new CString(ete.getEntityType().name(), Target.UNKNOWN));
 				map.put("id", new CString(ete.getEntity().getUniqueId().toString(), Target.UNKNOWN));
 				map.put("reason", new CString(ete.getReason().name(), Target.UNKNOWN));
+				EventUtils.putLocation(map, target);
 
 				return map;
 			} else {
@@ -1504,11 +1551,13 @@ public class EntityEvents {
 		@Override
 		public String docs() {
 			return "{type: <macro> the type of entity"
-					+ " | portaltype: <string match> The type of portal (PORTAL or END_PORTAL)"
+					+ " | portaltype: <string match> The material name of the portal block (NETHER_PORTAL, END_PORTAL"
+					+ " or END_GATEWAY)"
 					+ " | world: <macro> the world in which the portal was entered }"
 					+ " Fires when an entity touches a portal block."
 					+ " {id: the entityID of the entity | location: the location of the block touched | type"
-					+ " | portaltype }"
+					+ " | portaltype: the material name of the portal block touched (NETHER_PORTAL, END_PORTAL or"
+					+ " END_GATEWAY) }"
 					+ " {}"
 					+ " {}";
 		}
@@ -1786,6 +1835,7 @@ public class EntityEvents {
 					map.put("damager", new CString(damager.getUniqueId().toString(), Target.UNKNOWN));
 				}
 				map.put("damagertype", new CString(damager.getType().name(), Target.UNKNOWN));
+				EventUtils.putDamager(map, damager);
 				if(damager instanceof MCProjectile) {
 					MCProjectileSource shooter = ((MCProjectile) damager).getShooter();
 					if(shooter instanceof MCPlayer) {
@@ -1795,6 +1845,7 @@ public class EntityEvents {
 					} else if(shooter instanceof MCBlockProjectileSource) {
 						map.put("shooter", ObjectGenerator.GetGenerator().location(((MCBlockProjectileSource) shooter).getBlock().getLocation(), false));
 					}
+					EventUtils.putShooter(map, shooter);
 				}
 			}
 		}
@@ -1816,13 +1867,15 @@ public class EntityEvents {
 
 		@Override
 		public String docs() {
-			return "{type: <macro> The entity type of the hanging entity | cause: <macro> The cause of the removing | world: <macro>}"
+			return "{type: <macro> The entity type of the hanging entity | cause: <macro> The cause of the removing | world: <macro>"
+					+ " | player: <macro> The name of the player that removed it (case insensitive), or null for none}"
 					+ " This event is called when a hanged entity is broken."
 					+ " {id: The entityID of the hanging entity | type: The entity type of the hanging entity, can be ITEM_FRAME, GLOW_ITEM_FRAME, PAINTING or LEASH_KNOT |"
 					+ " cause: The cause of the removing, can be " + StringUtils.Join(MCRemoveCause.values(), ", ", ", or ", " or ")
 					+ " | location: Where was the hanging entity before the removing |"
 					+ " remover: If the hanging entity has been removed by an other entity, this will contain its entityID, otherwise null |"
-					+ " player: If the hanging entity has been removed by a player, this will contain their name, otherwise null}"
+					+ " player: If the hanging entity has been removed by a player, this will contain their name, otherwise null"
+					+ " | uuid: The UUID of that player, otherwise null}"
 					+ " {}"
 					+ " {}";
 		}
@@ -1840,6 +1893,8 @@ public class EntityEvents {
 				Prefilters.match(prefilter, "type", hanging.getType().name(), PrefilterType.MACRO);
 				Prefilters.match(prefilter, "cause", hangingBreakEvent.getCause().name(), PrefilterType.MACRO);
 				Prefilters.match(prefilter, "world", hanging.getWorld().getName(), PrefilterType.MACRO);
+				MCEntity remover = hangingBreakEvent.getRemover();
+				EventUtils.matchPlayer(prefilter, remover instanceof MCPlayer p ? p.getName() : null);
 				return true;
 			} else {
 				return false;
@@ -1864,15 +1919,10 @@ public class EntityEvents {
 				MCEntity remover = hangingBreakEvent.getRemover();
 				if(remover != null) {
 					mapEvent.put("remover", new CString(remover.getUniqueId().toString(), Target.UNKNOWN));
-					if(remover instanceof MCPlayer) {
-						mapEvent.put("player", new CString(((MCPlayer) remover).getName(), Target.UNKNOWN));
-					} else {
-						mapEvent.put("player", CNull.NULL);
-					}
 				} else {
 					mapEvent.put("remover", CNull.NULL);
-					mapEvent.put("player", CNull.NULL);
 				}
+				EventUtils.putPlayer(mapEvent, remover instanceof MCPlayer ? (MCPlayer) remover : null);
 				return mapEvent;
 			} else {
 				throw new EventException("Cannot convert event to HangingBreakEvent");
@@ -1895,7 +1945,8 @@ public class EntityEvents {
 
 		@Override
 		public String docs() {
-			return "{type: <macro> The type of hanging entity | player: <macro> The player placing the entity"
+			return "{type: <macro> The type of hanging entity"
+					+ " | player: <macro> The player placing the entity (case insensitive)"
 					+ " | world: <macro> The world the entity is in}"
 					+ " This event is called when a player attempts to place an item frame, painting, or leash."
 					+ " {id: The UUID of the hanging entity. | type: The type of the hanging entity (ITEM_FRAME,"
@@ -1903,8 +1954,11 @@ public class EntityEvents {
 					+ " | against: The location array of the block the hanging is being placed on."
 					+ " | face: The face of the block the hanging is being placed."
 					+ " | player: The name of the player placing the entity, or null."
+					+ " | uuid: The UUID of that player, or null."
 					+ " | item: The item array of the hanging being placed, or null. (MC 1.17.1+)"
-					+ " | hand: The hand used to place the item, or null. Can be main_hand or off_hand. (MC 1.19.2+)}"
+					+ " | hand: The hand used to place the item, or null. Can be main_hand or off_hand. (MC 1.19.2+)"
+					+ " | hand_slot: The slot of that hand as pinv() takes it (0-8 for the main hand, -106 for the off"
+					+ " hand), or null. (MC 1.19.2+)}"
 					+ " {}"
 					+ " {}";
 		}
@@ -1925,7 +1979,7 @@ public class EntityEvents {
 						return false;
 					}
 				} else {
-					Prefilters.match(prefilter, "player", player.getName(), PrefilterType.MACRO);
+					EventUtils.matchPlayer(prefilter, player.getName());
 				}
 				Prefilters.match(prefilter, "world", hanging.getLocation().getWorld().getName(), PrefilterType.MACRO);
 				return true;
@@ -1947,11 +2001,7 @@ public class EntityEvents {
 				ret.put("type", new CString(hanging.getType().name(), Target.UNKNOWN));
 				ret.put("id", new CString(hanging.getUniqueId().toString(), Target.UNKNOWN));
 				MCPlayer player = e.getPlayer();
-				if(player == null) {
-					ret.put("player", CNull.NULL);
-				} else {
-					ret.put("player", new CString(player.getName(), Target.UNKNOWN));
-				}
+				EventUtils.putPlayer(ret, player);
 				ret.put("location", ObjectGenerator.GetGenerator().location(hanging.getLocation()));
 				ret.put("against", ObjectGenerator.GetGenerator().location(e.getBlock().getLocation(), false));
 				ret.put("face", new CString(e.getBlockFace().name(), Target.UNKNOWN));
@@ -1963,14 +2013,7 @@ public class EntityEvents {
 						ret.put("item", CNull.NULL);
 					}
 					if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_19_2)) {
-						MCEquipmentSlot hand = e.getHand();
-						if(hand == null) {
-							ret.put("hand", CNull.NULL);
-						} else if(hand == MCEquipmentSlot.WEAPON) {
-							ret.put("hand", new CString("main_hand", Target.UNKNOWN));
-						} else {
-							ret.put("hand", new CString("off_hand", Target.UNKNOWN));
-						}
+						EventUtils.putHand(ret, e.getHand(), player, false);
 					}
 				}
 				return ret;
@@ -2002,11 +2045,14 @@ public class EntityEvents {
 		@Override
 		public String docs() {
 			return "{type: <macro> The entity type of the entity | id: <macro> The entity id of the entity"
-					+ " | player: <macro> The player triggering the event}"
+					+ " | player: <macro> The player triggering the event (case insensitive)}"
 					+ " This event is called when an entity toggles it's gliding state (Using Elytra)."
 					+ " {id: The entityID of the entity | type: The entity type of the entity |"
 					+ " gliding: true if the entity is entering gliding mode, false if the entity is leaving it |"
-					+ " player: If the entity is a player, this will contain their name, otherwise null}" + " {}"
+					+ " player: If the entity is a player, this will contain their name, otherwise null |"
+					+ " uuid: The UUID of that player, otherwise null |"
+					+ " location: The location of the player (with yaw and pitch), only for players |"
+					+ " world: The world of the player, only for players}" + " {}"
 					+ " {}";
 		}
 
@@ -2020,7 +2066,7 @@ public class EntityEvents {
 				Prefilters.match(filter, "id", entity.getUniqueId().toString(), Prefilters.PrefilterType.MACRO);
 
 				if(entity instanceof MCPlayer) {
-					Prefilters.match(filter, "player", ((MCPlayer) entity).getName(), Prefilters.PrefilterType.MACRO);
+					EventUtils.matchPlayer(filter, ((MCPlayer) entity).getName());
 				}
 				return true;
 			}
@@ -2043,10 +2089,11 @@ public class EntityEvents {
 				ret.put("id", new CString(evt.getEntity().getUniqueId().toString(), t));
 				ret.put("type", new CString(evt.getEntityType().name(), t));
 
-				if(evt.getEntity() instanceof MCPlayer) {
-					ret.put("player", new CString(((MCPlayer) evt.getEntity()).getName(), t));
+				if(evt.getEntity() instanceof MCPlayer player) {
+					EventUtils.putPlayer(ret, player);
+					EventUtils.putLocation(ret, player);
 				} else {
-					ret.put("player", CNull.NULL);
+					EventUtils.putPlayer(ret, null);
 				}
 
 				return ret;
@@ -2086,7 +2133,10 @@ public class EntityEvents {
 					+ " This event is called when an entity's swimming status is toggled"
 					+ " {id: The entityID of the entity | type: The entity type of the entity |"
 					+ " swimming: true if the entity is entering swimming mode, false if the entity is leaving it |"
-					+ " player: If the entity is a player, this will contain their name, otherwise null}" + " {}"
+					+ " player: If the entity is a player, this will contain their name, otherwise null |"
+					+ " uuid: The UUID of that player, otherwise null |"
+					+ " location: The location of the player (with yaw and pitch), only for players |"
+					+ " world: The world of the player, only for players}" + " {}"
 					+ " {}";
 		}
 
@@ -2123,10 +2173,11 @@ public class EntityEvents {
 			ret.put("id", new CString(e.getEntity().getUniqueId().toString(), t));
 			ret.put("type", new CString(e.getEntityType().name(), t));
 
-			if(e.getEntity() instanceof MCPlayer) {
-				ret.put("player", new CString(((MCPlayer) e.getEntity()).getName(), t));
+			if(e.getEntity() instanceof MCPlayer player) {
+				EventUtils.putPlayer(ret, player);
+				EventUtils.putLocation(ret, player);
 			} else {
-				ret.put("player", CNull.NULL);
+				EventUtils.putPlayer(ret, null);
 			}
 
 			return ret;

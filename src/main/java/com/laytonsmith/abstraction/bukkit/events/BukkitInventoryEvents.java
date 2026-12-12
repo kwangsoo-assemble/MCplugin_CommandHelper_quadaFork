@@ -21,6 +21,7 @@ import com.laytonsmith.abstraction.bukkit.BukkitMCInventory;
 import com.laytonsmith.abstraction.bukkit.BukkitMCInventoryView;
 import com.laytonsmith.abstraction.bukkit.BukkitMCItemStack;
 import com.laytonsmith.abstraction.bukkit.BukkitMCSmithingInventory;
+import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.abstraction.bukkit.blocks.BukkitMCBlock;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCHumanEntity;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCPlayer;
@@ -28,6 +29,7 @@ import com.laytonsmith.abstraction.enums.MCClickType;
 import com.laytonsmith.abstraction.enums.MCDragType;
 import com.laytonsmith.abstraction.enums.MCEnchantment;
 import com.laytonsmith.abstraction.enums.MCInventoryAction;
+import com.laytonsmith.abstraction.enums.MCInventoryCloseReason;
 import com.laytonsmith.abstraction.enums.MCResult;
 import com.laytonsmith.abstraction.enums.MCSlotType;
 import com.laytonsmith.abstraction.enums.bukkit.BukkitMCClickType;
@@ -158,6 +160,11 @@ public class BukkitInventoryEvents {
 		public MCHumanEntity getPlayer() {
 			return new BukkitMCHumanEntity(ioe.getPlayer());
 		}
+
+		@Override
+		public void setTitleOverride(String title) {
+			ioe.titleOverride(title == null ? null : BukkitText.in(title));
+		}
 	}
 
 	public static class BukkitMCInventoryCloseEvent extends BukkitMCInventoryEvent implements MCInventoryCloseEvent {
@@ -172,6 +179,15 @@ public class BukkitInventoryEvents {
 		@Override
 		public MCHumanEntity getPlayer() {
 			return new BukkitMCHumanEntity(ice.getPlayer());
+		}
+
+		@Override
+		public MCInventoryCloseReason getReason() {
+			try {
+				return MCInventoryCloseReason.valueOf(ice.getReason().name());
+			} catch (IllegalArgumentException ex) {
+				return MCInventoryCloseReason.UNKNOWN;
+			}
 		}
 	}
 
@@ -583,6 +599,11 @@ public class BukkitInventoryEvents {
 		@Override
 		public MCAnvilInventory getInventory() {
 			return new BukkitMCAnvilInventory(e.getInventory());
+		}
+
+		@Override
+		public String getRenameText() {
+			return e.getView().getRenameText();
 		}
 	}
 

@@ -225,9 +225,12 @@ public class PlayerEvents {
 					+ " | hand: Either the main_hand or off_hand from which the item is consumed (MC 1.19.2+)"
 					+ " | hand_slot: The slot of that hand as pinv() takes it (0-8 for the main hand, -106 for the off"
 					+ " hand) (MC 1.19.2+)"
+					+ " | replacement: The item that is left after consuming (for example the bowl or bottle), or null"
+					+ " for the default"
 					+ " | location: The location of the player (with yaw and pitch) | world: The world of the player}"
 					+ " {item: A different item to be consumed, changing this will"
-					+ " cause the original item to remain in the inventory}"
+					+ " cause the original item to remain in the inventory"
+					+ " | replacement: The item to leave after consuming, or null for the default}"
 					+ " {}";
 		}
 
@@ -274,6 +277,7 @@ public class PlayerEvents {
 				if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_19_2)) {
 					EventUtils.putHand(ret, e.getHand(), e.getPlayer(), true);
 				}
+				ret.put("replacement", ObjectGenerator.GetGenerator().item(e.getReplacement(), Target.UNKNOWN));
 				EventUtils.putLocation(ret, e.getPlayer());
 				return ret;
 			} else {
@@ -292,6 +296,11 @@ public class PlayerEvents {
 				MCPlayerItemConsumeEvent e = (MCPlayerItemConsumeEvent) event;
 				if(key.equalsIgnoreCase("item")) {
 					e.setItem(ObjectGenerator.GetGenerator().item(value, Target.UNKNOWN));
+					return true;
+				}
+				if(key.equalsIgnoreCase("replacement")) {
+					e.setReplacement(value instanceof CNull ? null
+							: ObjectGenerator.GetGenerator().item(value, value.getTarget()));
 					return true;
 				}
 			}

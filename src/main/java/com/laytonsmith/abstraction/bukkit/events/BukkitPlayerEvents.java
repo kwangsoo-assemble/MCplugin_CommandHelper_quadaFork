@@ -236,6 +236,17 @@ public class BukkitPlayerEvents {
 			return MCEquipmentSlot.OFF_HAND;
 		}
 
+		@Override
+		public MCItemStack getReplacement() {
+			ItemStack r = pic.getReplacement();
+			return r == null ? null : new BukkitMCItemStack(r);
+		}
+
+		@Override
+		public void setReplacement(MCItemStack item) {
+			pic.setReplacement(item == null ? null : ((BukkitMCItemStack) item).asItemStack());
+		}
+
 		public static BukkitMCPlayerItemConsumeEvent _instantiate(MCPlayer player, MCItemStack item) {
 			return new BukkitMCPlayerItemConsumeEvent(
 					new PlayerItemConsumeEvent(((BukkitMCPlayer) player)._Player(), ((BukkitMCItemStack) item).asItemStack()));

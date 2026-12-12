@@ -7,12 +7,14 @@ import com.laytonsmith.abstraction.MCEnchantmentOffer;
 import com.laytonsmith.abstraction.MCGrindstoneInventory;
 import com.laytonsmith.abstraction.MCHumanEntity;
 import com.laytonsmith.abstraction.MCInventory;
+import com.laytonsmith.abstraction.MCInventoryView;
 import com.laytonsmith.abstraction.MCItemStack;
 import com.laytonsmith.abstraction.MCSmithingInventory;
 import com.laytonsmith.abstraction.MCVirtualInventoryHolder;
 import com.laytonsmith.abstraction.enums.MCClickType;
 import com.laytonsmith.abstraction.enums.MCDragType;
 import com.laytonsmith.abstraction.enums.MCInventoryAction;
+import com.laytonsmith.abstraction.enums.MCInventoryCloseReason;
 import com.laytonsmith.abstraction.enums.MCSlotType;
 import com.laytonsmith.abstraction.enums.MCVersion;
 import com.laytonsmith.abstraction.events.MCEnchantItemEvent;
@@ -36,6 +38,7 @@ import com.laytonsmith.core.Static;
 import com.laytonsmith.core.constructs.CArray;
 import com.laytonsmith.core.constructs.CBoolean;
 import com.laytonsmith.core.constructs.CInt;
+import com.laytonsmith.core.constructs.CNull;
 import com.laytonsmith.core.constructs.CString;
 import com.laytonsmith.core.constructs.Target;
 import com.laytonsmith.core.events.AbstractEvent;
@@ -60,6 +63,14 @@ public class InventoryEvents {
 		return "Contains events related to inventory.";
 	}
 
+	/**
+	 * Puts "title", the title of the open window.
+	 */
+	private static void putTitle(Map<String, Mixed> map, MCInventoryView view) {
+		String title = view == null ? null : view.getTitle();
+		map.put("title", title == null ? CNull.NULL : new CString(title, Target.UNKNOWN));
+	}
+
 	@api
 	public static class inventory_click extends AbstractEvent {
 
@@ -74,7 +85,7 @@ public class InventoryEvents {
 					+ " | slottype: <macro> " + StringUtils.Join(MCSlotType.values(), ", ", ", or ")
 					+ " | clicktype: <macro> " + StringUtils.Join(MCClickType.values(), ", ", ", or ")
 					+ " | action: <macro> " + StringUtils.Join(MCInventoryAction.values(), ", ", ", or ")
-					+ " | slotitem: <string match> The item type | player: <macro>}"
+					+ " | slotitem: <string match> The item type | player: <macro> The player name (case insensitive)}"
 					+ " Fired when a player interacts with any inventory GUI. See also inventory_drag."
 					+ " {slottype: The type of slot being clicked | clicktype: The type of input"
 					+ " | action: The resulting action | slotitem: The item in the clicked slot"
@@ -89,7 +100,17 @@ public class InventoryEvents {
 					+ " | inventorysize: Number of slots in the open inventory"
 					+ " | cursoritem: The item on the cursor"
 					+ " | inventory: An array of all the items in the open inventory"
-					+ " | hotbarbutton: The hotbar slot (0-8) if a number key was pressed, or -1 none.}"
+					+ " | hotbarbutton: The hotbar slot (0-8) if a number key was pressed, or -1 none."
+					+ " | uuid: The UUID of the player who clicked"
+					+ " | swap_slot: The slot that is swapped with, as pinv() takes it: 0-8 for a number key, -106"
+					+ " for the off hand key (clicktype SWAP_OFFHAND), otherwise null"
+					+ " | swap_item: The item in that slot, or null when swap_slot is null"
+					+ " | title: The title of the open window"
+					+ " | clicked_inventory: TOP if the open inventory was clicked, BOTTOM if the player inventory"
+					+ " below it was clicked, null if the click was outside of the window"
+					+ " | clicked_inventory_type: The inventory type of the clicked inventory, or null"
+					+ " | holder: block location array, entity UUID, or virtual id for the open inventory (can be null)"
+					+ " | location: the location of the player (with yaw and pitch) | world: the world of the player}"
 					+ " {slotitem: The item to put in the clicked slot"
 					+ " | cursoritem: The item to put on the cursor}"
 					+ " {}";
@@ -123,7 +144,7 @@ public class InventoryEvents {
 					}
 				}
 				Prefilters.match(prefilter, "action", e.getAction().name(), PrefilterType.MACRO);
-				Prefilters.match(prefilter, "player", e.getWhoClicked().getName(), PrefilterType.MACRO);
+				EventUtils.matchPlayer(prefilter, e.getWhoClicked().getName());
 				Prefilters.match(prefilter, "clicktype", e.getClickType().name(), PrefilterType.MACRO);
 				Prefilters.match(prefilter, "slottype", e.getSlotType().name(), PrefilterType.MACRO);
 				Prefilters.match(prefilter, "slotitem", e.getCurrentItem().getType().getName(), PrefilterType.STRING_MATCH);
@@ -145,7 +166,7 @@ public class InventoryEvents {
 				Map<String, Mixed> map = evaluate_helper(event);
 				Target t = Target.UNKNOWN;
 
-				map.put("player", new CString(e.getWhoClicked().getName(), t));
+				EventUtils.putPlayer(map, e.getWhoClicked());
 				CArray viewers = new CArray(t);
 				for(MCHumanEntity viewer : e.getViewers()) {
 					viewers.push(new CString(viewer.getName(), t), t);
@@ -176,6 +197,23 @@ public class InventoryEvents {
 				map.put("inventory", items);
 				map.put("inventorytype", new CString(inv.getType().name(), t));
 				map.put("inventorysize", new CInt(inv.getSize(), t));
+
+				EventUtils.putSwap(map, e.getClickType().name(), e.getHotbarButton(), e.getWhoClicked());
+				MCInventoryView view = e.getView();
+				putTitle(map, view);
+				MCInventory top = view.getTopInventory();
+				String clicked = EventUtils.clickedInventory(e.getRawSlot(), top.getSize());
+				MCInventory clickedInv = null;
+				if("TOP".equals(clicked)) {
+					clickedInv = top;
+				} else if("BOTTOM".equals(clicked)) {
+					clickedInv = view.getBottomInventory();
+				}
+				map.put("clicked_inventory", clicked == null ? CNull.NULL : new CString(clicked, t));
+				map.put("clicked_inventory_type", clickedInv == null ? CNull.NULL
+						: new CString(clickedInv.getType().name(), t));
+				map.put("holder", InventoryManagement.GetInventoryHolder(inv, t));
+				EventUtils.putLocation(map, e.getWhoClicked());
 
 				return map;
 			} else {
@@ -225,14 +263,18 @@ public class InventoryEvents {
 			return "{virtual: <boolean match> Whether or not this inventory is virtually stored in CH"
 					+ " | world: <macro> World name"
 					+ " | type: <string match> Can be " + StringUtils.Join(MCDragType.values(), ", ", ", or ")
-					+ " | cursoritem: <string match> old item type held by the cursor before event starts}"
+					+ " | cursoritem: <string match> old item type held by the cursor before event starts"
+					+ " | player: <macro> The player name (case insensitive)}"
 					+ "Fired when a player clicks (by left or right mouse button) a slot in an inventory and then drags"
 					+ " the mouse across slots. "
 					+ "{player: The player who clicked | newcursoritem: item on cursor, after event"
 					+ " | oldcursoritem: item on cursor, before event | slots: used slots"
 					+ " | rawslots: used slots, as the numbers of the slots in whole inventory window"
 					+ " | newitems: array of items which are dropped in selected slots | inventorytype"
-					+ " | inventorysize: number of slots in opened inventory}"
+					+ " | inventorysize: number of slots in opened inventory"
+					+ " | uuid: The UUID of the player | title: The title of the open window"
+					+ " | holder: block location array, entity UUID, or virtual id for the open inventory (can be null)"
+					+ " | location: the location of the player (with yaw and pitch) | world: the world of the player}"
 					+ "{cursoritem: the item on the cursor, after event} "
 					+ "{} ";
 		}
@@ -265,6 +307,7 @@ public class InventoryEvents {
 					}
 				}
 				Prefilters.match(prefilter, "world", e.getWhoClicked().getWorld().getName(), PrefilterType.MACRO);
+				EventUtils.matchPlayer(prefilter, e.getWhoClicked().getName());
 				Prefilters.match(prefilter, "type", e.getType().name(), PrefilterType.STRING_MATCH);
 				Prefilters.match(prefilter, "cursoritem", e.getOldCursor().getType().getName(), PrefilterType.STRING_MATCH);
 
@@ -284,7 +327,7 @@ public class InventoryEvents {
 				MCInventoryDragEvent e = (MCInventoryDragEvent) event;
 				Map<String, Mixed> map = evaluate_helper(event);
 
-				map.put("player", new CString(e.getWhoClicked().getName(), Target.UNKNOWN));
+				EventUtils.putPlayer(map, e.getWhoClicked());
 				map.put("newcursoritem", ObjectGenerator.GetGenerator().item(e.getCursor(), Target.UNKNOWN));
 				map.put("oldcursoritem", ObjectGenerator.GetGenerator().item(e.getOldCursor(), Target.UNKNOWN));
 
@@ -318,6 +361,9 @@ public class InventoryEvents {
 				map.put("inventorysize", new CInt(inv.getSize(), Target.UNKNOWN));
 
 				map.put("type", new CString(e.getType().name(), Target.UNKNOWN));
+				putTitle(map, e.getView());
+				map.put("holder", InventoryManagement.GetInventoryHolder(inv, Target.UNKNOWN));
+				EventUtils.putLocation(map, e.getWhoClicked());
 
 				return map;
 			} else {
@@ -360,12 +406,16 @@ public class InventoryEvents {
 
 		@Override
 		public String docs() {
-			return "{virtual: <boolean match> Whether or not this inventory is virtually stored in CH} "
+			return "{virtual: <boolean match> Whether or not this inventory is virtually stored in CH"
+					+ " | player: <macro> The player name (case insensitive)} "
 					+ "Fired when a player opens an inventory. "
-					+ "{player: The player | inventory: the inventory items in this inventory"
+					+ "{player: The player | uuid: The UUID of the player | inventory: the inventory items in this inventory"
 					+ " | inventorytype: type of inventory | virtual"
-					+ " | holder: block location array, entity UUID, or virtual id for this inventory (can be null)}"
-					+ "{} "
+					+ " | holder: block location array, entity UUID, or virtual id for this inventory (can be null)"
+					+ " | title: The title the window opens with"
+					+ " | location: the location of the player (with yaw and pitch) | world: the world of the player}"
+					+ "{title: The title to open the window with instead, without changing the inventory itself."
+					+ " Null keeps the inventory's own title.} "
 					+ "{} ";
 		}
 
@@ -379,6 +429,7 @@ public class InventoryEvents {
 						return false;
 					}
 				}
+				EventUtils.matchPlayer(prefilter, e.getPlayer().getName());
 			}
 			return true;
 		}
@@ -395,7 +446,7 @@ public class InventoryEvents {
 				Map<String, Mixed> map = evaluate_helper(event);
 				Target t = Target.UNKNOWN;
 
-				map.put("player", new CString(e.getPlayer().getName(), t));
+				EventUtils.putPlayer(map, e.getPlayer());
 
 				CArray items = CArray.GetAssociativeArray(t);
 				MCInventory inv = e.getInventory();
@@ -408,6 +459,8 @@ public class InventoryEvents {
 				map.put("inventorytype", new CString(inv.getType().name(), t));
 				map.put("holder", InventoryManagement.GetInventoryHolder(inv, t));
 				map.put("virtual", CBoolean.get(inv.getHolder() instanceof MCVirtualInventoryHolder));
+				putTitle(map, e.getView());
+				EventUtils.putLocation(map, e.getPlayer());
 
 				return map;
 			} else {
@@ -422,6 +475,10 @@ public class InventoryEvents {
 
 		@Override
 		public boolean modifyEvent(String key, Mixed value, BindableEvent event) {
+			if(event instanceof MCInventoryOpenEvent e && key.equalsIgnoreCase("title")) {
+				e.setTitleOverride(value instanceof CNull ? null : value.val());
+				return true;
+			}
 			return false;
 		}
 
@@ -442,11 +499,16 @@ public class InventoryEvents {
 
 		@Override
 		public String docs() {
-			return "{virtual: <boolean match> Whether or not this inventory is virtually stored in CH} "
+			return "{virtual: <boolean match> Whether or not this inventory is virtually stored in CH"
+					+ " | player: <macro> The player name (case insensitive)} "
 					+ "Fired when a player closes an inventory. "
-					+ "{player: The player | inventory: the inventory items in this inventory"
+					+ "{player: The player | uuid: The UUID of the player | inventory: the inventory items in this inventory"
 					+ " | inventorytype: type of inventory | virtual"
-					+ " | holder: block location array, entity UUID, or virtual id for this inventory (can be null)}"
+					+ " | holder: block location array, entity UUID, or virtual id for this inventory (can be null)"
+					+ " | title: The title of the window"
+					+ " | reason: Why the window closed, one of "
+					+ StringUtils.Join(MCInventoryCloseReason.values(), ", ", ", or ")
+					+ " | location: the location of the player (with yaw and pitch) | world: the world of the player}"
 					+ "{} "
 					+ "{} ";
 		}
@@ -461,6 +523,7 @@ public class InventoryEvents {
 						return false;
 					}
 				}
+				EventUtils.matchPlayer(prefilter, e.getPlayer().getName());
 			}
 			return true;
 		}
@@ -477,7 +540,7 @@ public class InventoryEvents {
 				Map<String, Mixed> map = evaluate_helper(event);
 				Target t = Target.UNKNOWN;
 
-				map.put("player", new CString(e.getPlayer().getName(), t));
+				EventUtils.putPlayer(map, e.getPlayer());
 
 				CArray items = CArray.GetAssociativeArray(t);
 				MCInventory inv = e.getInventory();
@@ -490,6 +553,9 @@ public class InventoryEvents {
 				map.put("inventorytype", new CString(inv.getType().name(), t));
 				map.put("holder", InventoryManagement.GetInventoryHolder(inv, t));
 				map.put("virtual", CBoolean.get(inv.getHolder() instanceof MCVirtualInventoryHolder));
+				putTitle(map, e.getView());
+				map.put("reason", new CString(e.getReason().name(), t));
+				EventUtils.putLocation(map, e.getPlayer());
 
 				return map;
 			} else {
@@ -524,9 +590,9 @@ public class InventoryEvents {
 
 		@Override
 		public String docs() {
-			return "{} "
+			return "{player: <macro> The player name (case insensitive)} "
 					+ "Fired when a player enchants an item. "
-					+ "{player: The player that enchanted the item | "
+					+ "{player: The player that enchanted the item | uuid: The UUID of the player | "
 					+ "item: The item to be enchanted | "
 					+ "inventorytype: type of inventory | "
 					+ "levels: The minimum amount of levels the player required | "
@@ -543,6 +609,9 @@ public class InventoryEvents {
 
 		@Override
 		public boolean matches(Map<String, Mixed> prefilter, BindableEvent e) throws PrefilterNonMatchException {
+			if(e instanceof MCEnchantItemEvent event) {
+				EventUtils.matchPlayer(prefilter, event.GetEnchanter().getName());
+			}
 			return true;
 		}
 
@@ -557,7 +626,7 @@ public class InventoryEvents {
 				MCEnchantItemEvent e = (MCEnchantItemEvent) event;
 				Map<String, Mixed> map = evaluate_helper(event);
 
-				map.put("player", new CString(e.GetEnchanter().getName(), Target.UNKNOWN));
+				EventUtils.putPlayer(map, e.GetEnchanter());
 				map.put("item", ObjectGenerator.GetGenerator().item(e.getItem(), Target.UNKNOWN));
 				map.put("inventorytype", new CString(e.getInventory().getType().name(), Target.UNKNOWN));
 				map.put("levels", new CInt(e.getExpLevelCost(), Target.UNKNOWN));
@@ -619,9 +688,9 @@ public class InventoryEvents {
 
 		@Override
 		public String docs() {
-			return "{} "
+			return "{player: <macro> The player name (case insensitive)} "
 					+ "Fired when a player places an item in an enchantment table "
-					+ "{player: The player that placed the item | "
+					+ "{player: The player that placed the item | uuid: The UUID of the player | "
 					+ "item: The item to be enchanted | "
 					+ "inventorytype: Type of inventory | "
 					+ "enchantmentbonus: the amount of bookshelves influencing the enchantment table | "
@@ -634,6 +703,9 @@ public class InventoryEvents {
 
 		@Override
 		public boolean matches(Map<String, Mixed> prefilter, BindableEvent e) throws PrefilterNonMatchException {
+			if(e instanceof MCPrepareItemEnchantEvent event) {
+				EventUtils.matchPlayer(prefilter, event.getEnchanter().getName());
+			}
 			return true;
 		}
 
@@ -649,7 +721,7 @@ public class InventoryEvents {
 				MCPrepareItemEnchantEvent e = (MCPrepareItemEnchantEvent) event;
 				Map<String, Mixed> map = evaluate_helper(event);
 
-				map.put("player", new CString(e.getEnchanter().getName(), t));
+				EventUtils.putPlayer(map, e.getEnchanter());
 				map.put("item", ObjectGenerator.GetGenerator().item(e.getItem(), t));
 				map.put("inventorytype", new CString(e.getInventory().getType().name(), t));
 				map.put("enchantmentbonus", new CInt(e.getEnchantmentBonus(), t));
@@ -724,9 +796,12 @@ public class InventoryEvents {
 
 		@Override
 		public String docs() {
-			return "{player: <string match>}"
+			return "{player: <macro> The player name (case insensitive)}"
 					+ " Fires when a player changes which quickbar slot they have selected."
-					+ " {player | to | from: the slot the player is switching from}"
+					+ " {player | uuid: the UUID of the player | to | from: the slot the player is switching from"
+					+ " | from_item: the item in the slot the player is switching from, or null"
+					+ " | to_item: the item in the slot the player is switching to, or null"
+					+ " | location: the location of the player (with yaw and pitch) | world: the world of the player}"
 					+ " {to: the slot that the player is switching to}"
 					+ " {}";
 		}
@@ -735,9 +810,7 @@ public class InventoryEvents {
 		public boolean matches(Map<String, Mixed> prefilter, BindableEvent event) throws PrefilterNonMatchException {
 			if(event instanceof MCItemHeldEvent) {
 				MCItemHeldEvent e = (MCItemHeldEvent) event;
-				if(prefilter.containsKey("player") && !e.getPlayer().getName().equals(prefilter.get("player").val())) {
-					return false;
-				}
+				EventUtils.matchPlayer(prefilter, e.getPlayer().getName());
 				return true;
 			}
 			return false;
@@ -755,6 +828,10 @@ public class InventoryEvents {
 				Map<String, Mixed> ret = evaluate_helper(e);
 				ret.put("to", new CInt(e.getNewSlot(), Target.UNKNOWN));
 				ret.put("from", new CInt(e.getPreviousSlot(), Target.UNKNOWN));
+				MCInventory pinv = e.getPlayer().getInventory();
+				ret.put("from_item", ObjectGenerator.GetGenerator().item(pinv.getItem(e.getPreviousSlot()), Target.UNKNOWN));
+				ret.put("to_item", ObjectGenerator.GetGenerator().item(pinv.getItem(e.getNewSlot()), Target.UNKNOWN));
+				EventUtils.putLocation(ret, e.getPlayer());
 				return ret;
 			} else {
 				throw new EventException("Event received was not an MCItemHeldEvent");
@@ -794,12 +871,13 @@ public class InventoryEvents {
 
 		@Override
 		public String docs() {
-			return "{player: <macro>"
+			return "{player: <macro> The player name (case insensitive)"
 					+ " | main_hand: <string match> The name of the item being swapped to the main hand (or AIR)"
 					+ " | off_hand: <string match> The name of the item being swapped to the off hand (or AIR)}"
 					+ " Fires when a player swaps the items between their main and off hands."
 					+ " {player | main_hand: The item array being swapped to the main hand (or null)"
-					+ " | off_hand: The item array being swapped to the off hand (or null)}"
+					+ " | off_hand: The item array being swapped to the off hand (or null)"
+					+ " | uuid: the UUID of the player | location: the location of the player (with yaw and pitch) | world: the world of the player}"
 					+ " {main_hand | off_hand}"
 					+ " {}";
 		}
@@ -834,7 +912,7 @@ public class InventoryEvents {
 			if(event instanceof MCItemSwapEvent) {
 				MCItemSwapEvent e = (MCItemSwapEvent) event;
 
-				Prefilters.match(prefilter, "player", e.getPlayer().getName(), PrefilterType.MACRO);
+				EventUtils.matchPlayer(prefilter, e.getPlayer().getName());
 				if(prefilter.containsKey("main_hand")) {
 					String value = prefilter.get("main_hand").val();
 					if(!e.getMainHandItem().getType().getName().equals(value)) {
@@ -865,6 +943,7 @@ public class InventoryEvents {
 				Map<String, Mixed> ret = evaluate_helper(e);
 				ret.put("main_hand", ObjectGenerator.GetGenerator().item(e.getMainHandItem(), Target.UNKNOWN));
 				ret.put("off_hand", ObjectGenerator.GetGenerator().item(e.getOffHandItem(), Target.UNKNOWN));
+				EventUtils.putLocation(ret, e.getPlayer());
 				return ret;
 			} else {
 				throw new EventException("Event received was not an MCItemSwapEvent");
@@ -908,11 +987,11 @@ public class InventoryEvents {
 
 		@Override
 		public String docs() {
-			return "{}"
+			return "{player: <macro> The player name (case insensitive)}"
 					+ " Fires when a slot is clicked in a crafting matrix."
 					+ " Can also fire when clearing an inventory with the the /clear command or shift-clicking the"
 					+ " 'Destroy Item' button in creative mode."
-					+ " {player: the name of the player who clicked"
+					+ " {player: the name of the player who clicked | uuid: the UUID of the player | location: the location of the player (with yaw and pitch) | world: the world of the player"
 					+ " | viewers | matrix: an array of item arrays in the crafting matrix | result"
 					+ " | isRepair: true if this event was triggered by a repair operation"
 					+ " | recipe: an array of data about the formed recipe, or null if there is not one}"
@@ -922,7 +1001,8 @@ public class InventoryEvents {
 
 		@Override
 		public boolean matches(Map<String, Mixed> prefilter, BindableEvent event) throws PrefilterNonMatchException {
-			if(event instanceof MCPrepareItemCraftEvent) {
+			if(event instanceof MCPrepareItemCraftEvent e) {
+				EventUtils.matchPlayer(prefilter, e.getPlayer().getName());
 				return true;
 			}
 			return false;
@@ -943,7 +1023,7 @@ public class InventoryEvents {
 					viewers.push(new CString(v.getName(), t), t);
 				}
 				ret.put("viewers", viewers);
-				ret.put("player", new CString(e.getPlayer().getName(), t));
+				EventUtils.putPlayer(ret, e.getPlayer());
 				ret.put("recipe", ObjectGenerator.GetGenerator().recipe(e.getRecipe(), t));
 				ret.put("isRepair", CBoolean.get(e.isRepair()));
 				CArray matrix = CArray.GetAssociativeArray(t);
@@ -953,6 +1033,7 @@ public class InventoryEvents {
 				}
 				ret.put("matrix", matrix);
 				ret.put("result", ObjectGenerator.GetGenerator().item(e.getInventory().getResult(), t));
+				EventUtils.putLocation(ret, e.getPlayer());
 				return ret;
 			} else {
 				throw new EventException("Event received was not an MCPrepareItemCraftEvent.");
@@ -992,7 +1073,7 @@ public class InventoryEvents {
 
 		@Override
 		public String docs() {
-			return "{}"
+			return "{player: <macro> The player name (case insensitive)}"
 					+ " Fires when a slot other than the result is clicked in an anvil."
 					+ " Can fire multiple times per click."
 					+ " { player: the player using the anvil."
@@ -1001,7 +1082,9 @@ public class InventoryEvents {
 					+ " | result: the result of the recipe."
 					+ " | max_repair_cost: the maximum possible cost of this repair."
 					+ " | level_repair_cost: how many levels are needed to perform this repair."
-					+ " | item_repair_cost: how many items are needed to perform this repair (MC 1.18.1+). }"
+					+ " | item_repair_cost: how many items are needed to perform this repair (MC 1.18.1+)."
+					+ " | rename_text: the text in the rename field, or null"
+					+ " | uuid: the UUID of the player | location: the location of the player (with yaw and pitch) | world: the world of the player }"
 					+ " { result: the result of the recipe."
 					+ " | level_repair_cost: how many levels are needed to perform this repair."
 					+ " | item_repair_cost: how many items are needed to perform this repair (MC 1.18.1+)."
@@ -1012,7 +1095,8 @@ public class InventoryEvents {
 
 		@Override
 		public boolean matches(Map<String, Mixed> prefilter, BindableEvent event) throws PrefilterNonMatchException {
-			if(event instanceof MCPrepareAnvilEvent) {
+			if(event instanceof MCPrepareAnvilEvent e) {
+				EventUtils.matchPlayer(prefilter, e.getPlayer().getName());
 				return true;
 			}
 			return false;
@@ -1029,7 +1113,7 @@ public class InventoryEvents {
 				MCAnvilInventory anvil = (MCAnvilInventory) e.getInventory();
 				Map<String, Mixed> ret = evaluate_helper(e);
 
-				ret.put("player", new CString(e.getPlayer().getName(), Target.UNKNOWN));
+				EventUtils.putPlayer(ret, e.getPlayer());
 				ret.put("first_item", ObjectGenerator.GetGenerator().item(anvil.getFirstItem(), Target.UNKNOWN));
 				ret.put("second_item", ObjectGenerator.GetGenerator().item(anvil.getSecondItem(), Target.UNKNOWN));
 				ret.put("result", ObjectGenerator.GetGenerator().item(anvil.getResult(), Target.UNKNOWN));
@@ -1038,6 +1122,9 @@ public class InventoryEvents {
 					ret.put("item_repair_cost", new CInt(anvil.getRepairCostAmount(), Target.UNKNOWN));
 				}
 				ret.put("max_repair_cost", new CInt(anvil.getMaximumRepairCost(), Target.UNKNOWN));
+				String renameText = e.getRenameText();
+				ret.put("rename_text", renameText == null ? CNull.NULL : new CString(renameText, Target.UNKNOWN));
+				EventUtils.putLocation(ret, e.getPlayer());
 
 				return ret;
 			} else {
@@ -1098,7 +1185,7 @@ public class InventoryEvents {
 
 		@Override
 		public String docs() {
-			return "{}"
+			return "{player: <macro> The player name (case insensitive)}"
 					+ " Fires when a slot other than the result is clicked in a smithing table."
 					+ " Can fire multiple times per click."
 					+ " { player: the player using the smithing table."
@@ -1106,7 +1193,8 @@ public class InventoryEvents {
 					+ " | second_item: the second item being used in the recipe."
 					+ " | third_item: the third item being used in the recipe. (MC 1.20+)"
 					+ " | recipe: information about the formed recipe, or null if there's not one."
-					+ " | result: the result of the recipe. }"
+					+ " | result: the result of the recipe."
+					+ " | uuid: the UUID of the player | location: the location of the player (with yaw and pitch) | world: the world of the player }"
 					+ " { result: the result of the smithing table recipe. While the result will appear on the"
 					+ " client-side, all items must be populated before a recipe can be executed. }"
 					+ " {}";
@@ -1114,7 +1202,8 @@ public class InventoryEvents {
 
 		@Override
 		public boolean matches(Map<String, Mixed> prefilter, BindableEvent event) throws PrefilterNonMatchException {
-			if(event instanceof MCPrepareSmithingEvent) {
+			if(event instanceof MCPrepareSmithingEvent e) {
+				EventUtils.matchPlayer(prefilter, e.getPlayer().getName());
 				return true;
 			}
 			return false;
@@ -1131,7 +1220,7 @@ public class InventoryEvents {
 				MCSmithingInventory smithing = (MCSmithingInventory) e.getInventory();
 				Map<String, Mixed> ret = evaluate_helper(e);
 
-				ret.put("player", new CString(e.getPlayer().getName(), Target.UNKNOWN));
+				EventUtils.putPlayer(ret, e.getPlayer());
 				ret.put("first_item", ObjectGenerator.GetGenerator().item(smithing.getInputTemplate(), Target.UNKNOWN));
 				ret.put("second_item", ObjectGenerator.GetGenerator().item(smithing.getInputEquipment(), Target.UNKNOWN));
 				if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_20)) {
@@ -1139,6 +1228,7 @@ public class InventoryEvents {
 				}
 				ret.put("recipe", ObjectGenerator.GetGenerator().recipe(smithing.getRecipe(), Target.UNKNOWN));
 				ret.put("result", ObjectGenerator.GetGenerator().item(smithing.getResult(), Target.UNKNOWN));
+				EventUtils.putLocation(ret, e.getPlayer());
 
 				return ret;
 			} else {
@@ -1179,20 +1269,22 @@ public class InventoryEvents {
 
 		@Override
 		public String docs() {
-			return "{}"
+			return "{player: <macro> The player name (case insensitive)}"
 					+ " Fires when a slot other than the result is clicked in a grindstone. (MC 1.19.3+)"
 					+ " Can fire multiple times per click."
 					+ " { player: the player using the grindstone."
 					+ " | upper_item: the first item being used in the recipe."
 					+ " | lower_item: the second item being used in the recipe."
-					+ " | result: the result of the recipe. }"
+					+ " | result: the result of the recipe."
+					+ " | uuid: the UUID of the player | location: the location of the player (with yaw and pitch) | world: the world of the player }"
 					+ " { result: the result of the grindstone recipe. }"
 					+ " {}";
 		}
 
 		@Override
 		public boolean matches(Map<String, Mixed> prefilter, BindableEvent event) throws PrefilterNonMatchException {
-			if(event instanceof MCPrepareGrindstoneEvent) {
+			if(event instanceof MCPrepareGrindstoneEvent e) {
+				EventUtils.matchPlayer(prefilter, e.getPlayer().getName());
 				return true;
 			}
 			return false;
@@ -1209,10 +1301,11 @@ public class InventoryEvents {
 				MCGrindstoneInventory grindstone = (MCGrindstoneInventory) e.getInventory();
 				Map<String, Mixed> ret = evaluate_helper(e);
 
-				ret.put("player", new CString(e.getPlayer().getName(), Target.UNKNOWN));
+				EventUtils.putPlayer(ret, e.getPlayer());
 				ret.put("upper_item", ObjectGenerator.GetGenerator().item(grindstone.getUpperItem(), Target.UNKNOWN));
 				ret.put("lower_item", ObjectGenerator.GetGenerator().item(grindstone.getLowerItem(), Target.UNKNOWN));
 				ret.put("result", ObjectGenerator.GetGenerator().item(grindstone.getResult(), Target.UNKNOWN));
+				EventUtils.putLocation(ret, e.getPlayer());
 
 				return ret;
 			} else {

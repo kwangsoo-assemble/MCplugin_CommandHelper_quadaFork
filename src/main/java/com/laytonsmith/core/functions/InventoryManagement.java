@@ -11,6 +11,7 @@ import com.laytonsmith.abstraction.MCInventoryView;
 import com.laytonsmith.abstraction.MCItemMeta;
 import com.laytonsmith.abstraction.MCItemStack;
 import com.laytonsmith.abstraction.MCLocation;
+import com.laytonsmith.abstraction.MCMerchantInventory;
 import com.laytonsmith.abstraction.MCPlayer;
 import com.laytonsmith.abstraction.MCPlayerInventory;
 import com.laytonsmith.abstraction.MCVirtualInventoryHolder;
@@ -3037,5 +3038,297 @@ public class InventoryManagement {
 			}
 		}
 		return true;
+	}
+
+	private static MCPlayer GetOptionalPlayer(Environment environment, Mixed[] args, int playerArgs, Target t) {
+		MCPlayer p;
+		if(args.length == playerArgs + 1) {
+			p = Static.GetPlayer(args[0], t);
+		} else {
+			p = environment.getEnv(CommandHelperEnvironment.class).GetPlayer();
+		}
+		Static.AssertPlayerNonNull(p, t);
+		return p;
+	}
+
+	@api(environments = {CommandHelperEnvironment.class})
+	@seealso({set_pcursor_item.class})
+	public static class pcursor_item extends AbstractFunction {
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{CREPlayerOfflineException.class, CRELengthException.class};
+		}
+
+		@Override
+		public boolean isRestricted() {
+			return true;
+		}
+
+		@Override
+		public Boolean runAsync() {
+			return false;
+		}
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			MCPlayer p = GetOptionalPlayer(environment, args, 0, t);
+			return ObjectGenerator.GetGenerator().item(p.getItemOnCursor(), t);
+		}
+
+		@Override
+		public String getName() {
+			return "pcursor_item";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{0, 1};
+		}
+
+		@Override
+		public String docs() {
+			return "array {[player]} Returns the item the player is holding on the mouse cursor in an open inventory,"
+					+ " or null if the cursor is empty. (Not to be confused with {{function|pcursor}}, which returns the"
+					+ " block in the crosshairs.)";
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
+	}
+
+	@api(environments = {CommandHelperEnvironment.class})
+	@seealso({pcursor_item.class, pupdate_inventory.class})
+	public static class set_pcursor_item extends AbstractFunction {
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{CREPlayerOfflineException.class, CRELengthException.class, CREFormatException.class,
+				CRECastException.class, CREIllegalArgumentException.class, CRENotFoundException.class};
+		}
+
+		@Override
+		public boolean isRestricted() {
+			return true;
+		}
+
+		@Override
+		public Boolean runAsync() {
+			return false;
+		}
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			MCPlayer p = GetOptionalPlayer(environment, args, 1, t);
+			MCItemStack item = ObjectGenerator.GetGenerator().item(args[args.length - 1], t);
+			p.setItemOnCursor(item);
+			return CVoid.VOID;
+		}
+
+		@Override
+		public String getName() {
+			return "set_pcursor_item";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{1, 2};
+		}
+
+		@Override
+		public String docs() {
+			return "void {[player], item} Sets the item on the player's mouse cursor in an open inventory."
+					+ " Null empties the cursor. Items use the standard item array format.";
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
+	}
+
+	@api(environments = {CommandHelperEnvironment.class})
+	public static class pupdate_inventory extends AbstractFunction {
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{CREPlayerOfflineException.class, CRELengthException.class};
+		}
+
+		@Override
+		public boolean isRestricted() {
+			return true;
+		}
+
+		@Override
+		public Boolean runAsync() {
+			return false;
+		}
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			MCPlayer p = GetOptionalPlayer(environment, args, 0, t);
+			p.updateInventory();
+			return CVoid.VOID;
+		}
+
+		@Override
+		public String getName() {
+			return "pupdate_inventory";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{0, 1};
+		}
+
+		@Override
+		public String docs() {
+			return "void {[player]} Sends the player's whole inventory (and the open inventory, with the cursor) to"
+					+ " the client again. Use it when the client shows items that differ from the server, for"
+					+ " example after cancelling an inventory event.";
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
+	}
+
+	@api(environments = {CommandHelperEnvironment.class})
+	@seealso({set_trading_inventory.class})
+	public static class get_trading_inventory extends AbstractFunction {
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{CREPlayerOfflineException.class, CRELengthException.class};
+		}
+
+		@Override
+		public boolean isRestricted() {
+			return true;
+		}
+
+		@Override
+		public Boolean runAsync() {
+			return false;
+		}
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			MCPlayer p = GetOptionalPlayer(environment, args, 0, t);
+			MCMerchantInventory merchant = p.getOpenMerchantInventory();
+			if(merchant == null) {
+				return CNull.NULL;
+			}
+			CArray ret = CArray.GetAssociativeArray(t);
+			ret.set("input1", ObjectGenerator.GetGenerator().item(merchant.getItem(0), t), t);
+			ret.set("input2", ObjectGenerator.GetGenerator().item(merchant.getItem(1), t), t);
+			ret.set("result", ObjectGenerator.GetGenerator().item(merchant.getItem(2), t), t);
+			ret.set("recipe_index", new CInt(merchant.getSelectedRecipeIndex(), t), t);
+			return ret;
+		}
+
+		@Override
+		public String getName() {
+			return "get_trading_inventory";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{0, 1};
+		}
+
+		@Override
+		public String docs() {
+			return "array {[player]} Returns the items in the merchant (villager or wandering trader) trading GUI the"
+					+ " player is currently viewing, or null if the player is not trading. The returned associative"
+					+ " array contains: input1 and input2 (the two ingredient slots), result (the result slot, which"
+					+ " the server fills when the placed ingredients match the selected trade), and recipe_index (the"
+					+ " selected trade index, 0-based). Empty slots are null. Items use the standard item array format.";
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
+	}
+
+	@api(environments = {CommandHelperEnvironment.class})
+	@seealso({get_trading_inventory.class})
+	public static class set_trading_inventory extends AbstractFunction {
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{CREPlayerOfflineException.class, CRECastException.class, CRELengthException.class,
+				CREFormatException.class, CREIllegalArgumentException.class, CRENotFoundException.class};
+		}
+
+		@Override
+		public boolean isRestricted() {
+			return true;
+		}
+
+		@Override
+		public Boolean runAsync() {
+			return false;
+		}
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			MCPlayer p = GetOptionalPlayer(environment, args, 1, t);
+			Mixed itemsArg = args[args.length - 1];
+			if(!itemsArg.isInstanceOf(CArray.TYPE)) {
+				throw new CRECastException("Expecting an array of slot items.", t);
+			}
+			CArray items = (CArray) itemsArg;
+			MCMerchantInventory merchant = p.getOpenMerchantInventory();
+			if(merchant == null) {
+				throw new CRENotFoundException("The player is not trading with a merchant.", t);
+			}
+			for(String key : items.stringKeySet()) {
+				int slot;
+				switch(key) {
+					case "input1" -> slot = 0;
+					case "input2" -> slot = 1;
+					case "result" -> throw new CREIllegalArgumentException(
+							"The result slot cannot be set. Only input1 and input2 are settable.", t);
+					default -> throw new CREIllegalArgumentException("Unknown slot key: " + key
+							+ ". Valid keys: input1, input2", t);
+				}
+				Mixed value = items.get(key, t);
+				if(value instanceof CNull) {
+					merchant.setItem(slot, null);
+				} else {
+					merchant.setItem(slot, ObjectGenerator.GetGenerator().item(value, t));
+				}
+			}
+			return CVoid.VOID;
+		}
+
+		@Override
+		public String getName() {
+			return "set_trading_inventory";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{1, 2};
+		}
+
+		@Override
+		public String docs() {
+			return "void {[player], array} Sets items in the ingredient slots of the merchant trading GUI the player is"
+					+ " currently viewing. The array may contain the keys input1 and/or input2, each an item array"
+					+ " (or null to clear the slot). The result slot cannot be set: the server works it out from the"
+					+ " ingredients and the selected trade. Throws NotFoundException if the player is not trading.";
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
 	}
 }

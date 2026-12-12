@@ -28,6 +28,7 @@ import com.laytonsmith.abstraction.blocks.MCSignText;
 import com.laytonsmith.abstraction.blocks.MCSkull;
 import com.laytonsmith.abstraction.enums.MCBiomeType;
 import com.laytonsmith.abstraction.enums.MCDyeColor;
+import com.laytonsmith.abstraction.enums.MCHeightMap;
 import com.laytonsmith.abstraction.enums.MCInstrument;
 import com.laytonsmith.abstraction.enums.MCParticle;
 import com.laytonsmith.abstraction.enums.MCPatternShape;
@@ -51,6 +52,7 @@ import com.laytonsmith.core.compiler.FileOptions;
 import com.laytonsmith.core.constructs.CArray;
 import com.laytonsmith.core.constructs.CBoolean;
 import com.laytonsmith.core.constructs.CClassType;
+import com.laytonsmith.core.constructs.CDouble;
 import com.laytonsmith.core.constructs.CFunction;
 import com.laytonsmith.core.constructs.CInt;
 import com.laytonsmith.core.constructs.CNull;
@@ -1318,13 +1320,21 @@ public class Environment {
 
 		@Override
 		public Integer[] numArgs() {
-			return new Integer[]{1, 2, 3};
+			return new Integer[]{1, 2, 3, 4};
 		}
 
 		@Override
 		public String docs() {
-			return "array {x, z, [world] | locationArray, [world]} Gets a location array for the highest block at a"
-					+ " specific x and z column. If a location array is specified, the y coordinate is ignored.";
+			return "array {x, z, [world], [heightmap] | locationArray, [world], [heightmap]} Gets a location array for"
+					+ " the highest block at a specific x and z column. If a location array is specified, the y"
+					+ " coordinate is ignored. The world may be null to use the default world (the location's world,"
+					+ " or the player's world). The heightmap decides which block counts as the highest, and defaults"
+					+ " to WORLD_SURFACE (the highest non-air block). It can be one of "
+					+ StringUtils.Join(MCHeightMap.values(), ", ", ", or ", " or ") + "."
+					+ " MOTION_BLOCKING is the highest block that blocks motion or contains a fluid,"
+					+ " MOTION_BLOCKING_NO_LEAVES is the same but ignores leaves, OCEAN_FLOOR is the highest"
+					+ " non-air solid block. The _WG variants are world generation snapshots and are generally not"
+					+ " useful at runtime.";
 		}
 
 		@Override
@@ -1355,19 +1365,39 @@ public class Environment {
 				w = player.getWorld();
 			}
 
-			if(args.length < 3 && args[0].isInstanceOf(CArray.TYPE)) {
+			Mixed worldArg = null;
+			Mixed heightMapArg = null;
+			if(args.length < 4 && args[0].isInstanceOf(CArray.TYPE)) {
 				MCLocation loc = ObjectGenerator.GetGenerator().location(args[0], w, t);
 				x = loc.getBlockX();
 				z = loc.getBlockZ();
 				w = loc.getWorld();
-				if(args.length == 2) {
-					world = args[1].val();
+				if(args.length >= 2) {
+					worldArg = args[1];
+				}
+				if(args.length == 3) {
+					heightMapArg = args[2];
 				}
 			} else if(args.length > 1) {
 				x = (int) java.lang.Math.floor(ArgumentValidation.getDouble(args[0], t));
 				z = (int) java.lang.Math.floor(ArgumentValidation.getDouble(args[1], t));
-				if(args.length == 3) {
-					world = args[2].val();
+				if(args.length >= 3) {
+					worldArg = args[2];
+				}
+				if(args.length == 4) {
+					heightMapArg = args[3];
+				}
+			}
+			if(worldArg != null && !(worldArg instanceof CNull)) {
+				world = worldArg.val();
+			}
+			MCHeightMap heightMap = null;
+			if(heightMapArg != null && !(heightMapArg instanceof CNull)) {
+				try {
+					heightMap = MCHeightMap.fromName(heightMapArg.val());
+				} catch (IllegalArgumentException ex) {
+					throw new CREFormatException("Invalid heightmap: " + heightMapArg.val() + ". Must be one of "
+							+ StringUtils.Join(MCHeightMap.values(), ", ", ", or ", " or "), t);
 				}
 			}
 			if(world != null) {
@@ -1376,12 +1406,105 @@ public class Environment {
 			if(w == null) {
 				throw new CREInvalidWorldException("The specified world " + world + " doesn't exist", t);
 			}
-			MCBlock highestBlock = w.getHighestBlockAt(x, z);
+			MCBlock highestBlock = heightMap == null ? w.getHighestBlockAt(x, z) : w.getHighestBlockAt(x, z, heightMap);
 			if(highestBlock == null) {
 				throw new CRENotFoundException(
 						"Could not find the highest block in " + this.getName() + " (are you running in cmdline mode?)", t);
 			}
 			return ObjectGenerator.GetGenerator().location(highestBlock.getLocation(), false);
+		}
+
+		@Override
+		public Boolean runAsync() {
+			return false;
+		}
+	}
+
+	@api(environments = {CommandHelperEnvironment.class})
+	public static class get_collision_top extends AbstractFunction {
+
+		private static final double DEFAULT_WIDTH = 0.02;
+		private static final double DEFAULT_HEIGHT = 1;
+		private static final long MAX_BLOCKS = 4096;
+
+		@Override
+		public String getName() {
+			return "get_collision_top";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{1, 2, 3};
+		}
+
+		@Override
+		public String docs() {
+			return "double {locationArray, [width], [height]} Returns the highest top Y among the block collision"
+					+ " shapes that overlap a box, or null if the box overlaps no collision shape. The box is centered"
+					+ " on the location's x and z, is width wide on both the x and z axes (default " + DEFAULT_WIDTH
+					+ ", a thin column; null uses the default), and goes from the location's y up by height (default "
+					+ DEFAULT_HEIGHT + "). Each block's real collision shape is used (slabs, stairs, doors, open"
+					+ " trapdoors, fences, carpets...), not a full cube. Faces that only touch the box do not count."
+					+ " Blocks in unloaded chunks are not loaded, and count as colliding up to the box top."
+					+ " The box may cover at most " + MAX_BLOCKS + " blocks.";
+		}
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{CRECastException.class, CREFormatException.class, CREInvalidWorldException.class,
+				CRERangeException.class};
+		}
+
+		@Override
+		public boolean isRestricted() {
+			return true;
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
+
+		@Override
+		public Mixed exec(Target t, com.laytonsmith.core.environments.Environment env, Mixed... args) throws ConfigRuntimeException {
+			MCWorld w = null;
+			MCPlayer player = env.getEnv(CommandHelperEnvironment.class).GetPlayer();
+			if(player != null) {
+				w = player.getWorld();
+			}
+			MCLocation loc = ObjectGenerator.GetGenerator().location(args[0], w, t);
+			if(loc.getWorld() == null) {
+				throw new CREInvalidWorldException("The location has no world.", t);
+			}
+			double width = DEFAULT_WIDTH;
+			double height = DEFAULT_HEIGHT;
+			if(args.length >= 2 && !(args[1] instanceof CNull)) {
+				width = ArgumentValidation.getDouble(args[1], t);
+			}
+			if(args.length == 3) {
+				height = ArgumentValidation.getDouble(args[2], t);
+			}
+			if(width < 0 || height < 0) {
+				throw new CRERangeException("The width and height cannot be negative.", t);
+			}
+			double half = width / 2;
+			double x1 = loc.getX() - half;
+			double x2 = loc.getX() + half;
+			double z1 = loc.getZ() - half;
+			double z2 = loc.getZ() + half;
+			double y1 = loc.getY();
+			double y2 = loc.getY() + height;
+			long blocks = (long) (java.lang.Math.floor(x2) - java.lang.Math.floor(x1) + 1)
+					* (long) (java.lang.Math.floor(y2) - java.lang.Math.floor(y1) + 1)
+					* (long) (java.lang.Math.floor(z2) - java.lang.Math.floor(z1) + 1);
+			if(blocks > MAX_BLOCKS) {
+				throw new CRERangeException("The box is too large (more than " + MAX_BLOCKS + " blocks).", t);
+			}
+			Double top = loc.getWorld().getCollisionTop(x1, y1, z1, x2, y2, z2);
+			if(top == null) {
+				return CNull.NULL;
+			}
+			return new CDouble(top, t);
 		}
 
 		@Override

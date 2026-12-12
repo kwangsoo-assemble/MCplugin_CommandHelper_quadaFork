@@ -6,6 +6,7 @@ import com.laytonsmith.abstraction.MCCommandSender;
 import com.laytonsmith.abstraction.MCCreatureSpawner;
 import com.laytonsmith.abstraction.MCItemStack;
 import com.laytonsmith.abstraction.MCLocation;
+import com.laytonsmith.abstraction.MCNamespacedKey;
 import com.laytonsmith.abstraction.MCOfflinePlayer;
 import com.laytonsmith.abstraction.MCPlayer;
 import com.laytonsmith.abstraction.MCPlugin;
@@ -21,6 +22,7 @@ import com.laytonsmith.abstraction.enums.MCEffect;
 import com.laytonsmith.abstraction.enums.MCEntityType;
 import com.laytonsmith.annotations.api;
 import com.laytonsmith.annotations.hide;
+import com.laytonsmith.annotations.seealso;
 import com.laytonsmith.core.ArgumentValidation;
 import com.laytonsmith.core.MSLog;
 import com.laytonsmith.core.MSVersion;
@@ -1195,6 +1197,8 @@ public class Minecraft {
 						return CBoolean.get(mat.isTransparent());
 					case "isInteractable":
 						return CBoolean.get(mat.isInteractable());
+					case "compostChance":
+						return new CDouble(mat.getCompostChance(), t);
 					case "hardness":
 						if(!mat.isBlock()) {
 							throw new CREIllegalArgumentException(
@@ -1225,6 +1229,7 @@ public class Minecraft {
 			ret.set("isSolid", CBoolean.get(mat.isSolid()), t);
 			ret.set("isTransparent", CBoolean.get(mat.isTransparent()), t);
 			ret.set("isInteractable", CBoolean.get(mat.isInteractable()), t);
+			ret.set("compostChance", new CDouble(mat.getCompostChance(), t), t);
 			if(mat.isBlock()) {
 				ret.set("hardness", new CDouble(mat.getHardness(), t), t);
 				ret.set("blastResistance", new CDouble(mat.getBlastResistance(), t), t);
@@ -1246,7 +1251,9 @@ public class Minecraft {
 		public String docs() {
 			return "mixed {material, [trait]} Returns an array of info about the material. If a trait is specified,"
 					+ " it returns only that trait. Available traits: hasGravity, isBlock, isItem, isBurnable, isEdible,"
-					+ " isFlammable, isOccluding, isRecord, isSolid, isTransparent, isInteractable, maxDurability,"
+					+ " isFlammable, isOccluding, isRecord, isSolid, isTransparent, isInteractable,"
+					+ " compostChance (0 to 1, the chance that the item raises a composter's level; 0 if it cannot be"
+					+ " composted), maxDurability,"
 					+ " hardness (for block materials only), blastResistance (for block materials only),"
 					+ " and maxStacksize. The accuracy of these values depend on the server implementation.";
 		}
@@ -1509,6 +1516,149 @@ public class Minecraft {
 		@Override
 		public Boolean runAsync() {
 			return Boolean.FALSE;
+		}
+
+		@Override
+		public Version since() {
+			return MSVersion.V3_3_5;
+		}
+	}
+
+	/**
+	 * Turns a tag name into "namespace:path" form: a leading '#' is dropped, the name is lowercased and a name
+	 * without a namespace gets "minecraft". Returns null if it is not a valid tag key.
+	 * @param tag the tag name given by the script
+	 * @return the tag key, or null
+	 */
+	public static String NormalizeTagKey(String tag) {
+		if(tag == null) {
+			return null;
+		}
+		String k = tag.trim();
+		if(k.startsWith("#")) {
+			k = k.substring(1);
+		}
+		return MCNamespacedKey.normalize(k);
+	}
+
+	private static List<MCMaterial> GetTagMaterials(String tag, Target t) {
+		String key = NormalizeTagKey(tag);
+		if(key == null) {
+			throw new CREFormatException("Invalid tag name: " + tag, t);
+		}
+		List<MCMaterial> materials = Static.getServer().getMaterialTag(key);
+		if(materials == null) {
+			throw new CRENotFoundException("There is no block or item tag named " + key, t);
+		}
+		return materials;
+	}
+
+	@api(environments = {CommandHelperEnvironment.class})
+	@seealso({get_material_tag.class, material_info.class})
+	public static class is_material_tagged extends AbstractFunction {
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{CREFormatException.class, CREIllegalArgumentException.class, CRENotFoundException.class};
+		}
+
+		@Override
+		public boolean isRestricted() {
+			return false;
+		}
+
+		@Override
+		public Boolean runAsync() {
+			return false;
+		}
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			MCMaterial mat = StaticLayer.GetMaterial(args[0].val());
+			if(mat == null) {
+				throw new CREIllegalArgumentException("Unable to get the material from: " + args[0].val(), t);
+			}
+			for(MCMaterial tagged : GetTagMaterials(args[1].val(), t)) {
+				if(tagged.getName().equals(mat.getName())) {
+					return CBoolean.TRUE;
+				}
+			}
+			return CBoolean.FALSE;
+		}
+
+		@Override
+		public String getName() {
+			return "is_material_tagged";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{2};
+		}
+
+		@Override
+		public String docs() {
+			return "boolean {material, tag} Returns whether the material is in the given vanilla or datapack tag."
+					+ " The tag is a key like 'minecraft:buttons', 'buttons' (without a namespace 'minecraft:' is"
+					+ " assumed) or '#minecraft:buttons'. The block tag with that name is used first, and the item"
+					+ " tag only if there is no such block tag. Throws NotFoundException if there is neither.";
+		}
+
+		@Override
+		public Version since() {
+			return MSVersion.V3_3_5;
+		}
+	}
+
+	@api(environments = {CommandHelperEnvironment.class})
+	@seealso({is_material_tagged.class})
+	public static class get_material_tag extends AbstractFunction {
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{CREFormatException.class, CRENotFoundException.class};
+		}
+
+		@Override
+		public boolean isRestricted() {
+			return false;
+		}
+
+		@Override
+		public Boolean runAsync() {
+			return false;
+		}
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			List<String> names = new ArrayList<>();
+			for(MCMaterial mat : GetTagMaterials(args[0].val(), t)) {
+				names.add(mat.getName());
+			}
+			names.sort(null);
+			CArray ret = new CArray(t, names.size());
+			for(String name : names) {
+				ret.push(new CString(name, t), t);
+			}
+			return ret;
+		}
+
+		@Override
+		public String getName() {
+			return "get_material_tag";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{1};
+		}
+
+		@Override
+		public String docs() {
+			return "array {tag} Returns the material names in the given vanilla or datapack tag, sorted by name."
+					+ " The tag is a key like 'minecraft:buttons', 'buttons' (without a namespace 'minecraft:' is"
+					+ " assumed) or '#minecraft:buttons'. The block tag with that name is used first, and the item"
+					+ " tag only if there is no such block tag. Throws NotFoundException if there is neither.";
 		}
 
 		@Override

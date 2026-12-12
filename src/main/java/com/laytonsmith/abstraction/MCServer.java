@@ -1,6 +1,7 @@
 package com.laytonsmith.abstraction;
 
 import com.laytonsmith.abstraction.blocks.MCBlockData;
+import com.laytonsmith.abstraction.blocks.MCMaterial;
 import com.laytonsmith.abstraction.enums.MCBarColor;
 import com.laytonsmith.abstraction.enums.MCBarStyle;
 import com.laytonsmith.abstraction.enums.MCInventoryType;
@@ -183,4 +184,12 @@ public interface MCServer extends AbstractionObject {
 	MCWorldBorder createWorldBorder();
 
 	List<UUID> selectEntites(MCCommandSender sender, String selector);
+
+	/**
+	 * Gets the materials of a vanilla or datapack tag. The block tag is looked up first,
+	 * then the item tag.
+	 * @param key a tag key in "namespace:path" form
+	 * @return the materials in the tag, or null if there is no such block or item tag
+	 */
+	List<MCMaterial> getMaterialTag(String key);
 }

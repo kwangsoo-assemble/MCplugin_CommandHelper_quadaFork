@@ -15,9 +15,11 @@ import com.laytonsmith.abstraction.MCHumanEntity;
 import com.laytonsmith.abstraction.MCItemStack;
 import com.laytonsmith.abstraction.MCLivingEntity;
 import com.laytonsmith.abstraction.MCLocation;
+import com.laytonsmith.abstraction.MCNamespacedKey;
 import com.laytonsmith.abstraction.MCPlayer;
 import com.laytonsmith.abstraction.MCPotionData;
 import com.laytonsmith.abstraction.MCProjectileSource;
+import com.laytonsmith.abstraction.MCTagContainer;
 import com.laytonsmith.abstraction.MCWorld;
 import com.laytonsmith.abstraction.StaticLayer;
 import com.laytonsmith.abstraction.blocks.MCBlock;
@@ -120,7 +122,9 @@ import com.laytonsmith.abstraction.enums.MCPose;
 import com.laytonsmith.abstraction.enums.MCPotionType;
 import com.laytonsmith.abstraction.enums.MCProfession;
 import com.laytonsmith.abstraction.enums.MCRabbitType;
+import com.laytonsmith.abstraction.enums.MCRegainReason;
 import com.laytonsmith.abstraction.enums.MCRotation;
+import com.laytonsmith.abstraction.enums.MCTagType;
 import com.laytonsmith.abstraction.enums.MCTreeSpecies;
 import com.laytonsmith.abstraction.enums.MCVersion;
 import com.laytonsmith.annotations.api;
@@ -146,6 +150,7 @@ import com.laytonsmith.core.constructs.CInt;
 import com.laytonsmith.core.constructs.CNull;
 import com.laytonsmith.core.constructs.CString;
 import com.laytonsmith.core.constructs.CVoid;
+import com.laytonsmith.core.constructs.Construct;
 import com.laytonsmith.core.constructs.Target;
 import com.laytonsmith.core.environments.CommandHelperEnvironment;
 import com.laytonsmith.core.environments.Environment;
@@ -163,6 +168,7 @@ import com.laytonsmith.core.exceptions.CRE.CREThrowable;
 import com.laytonsmith.core.exceptions.CRE.CREUnsupportedOperationException;
 import com.laytonsmith.core.exceptions.ConfigCompileException;
 import com.laytonsmith.core.exceptions.ConfigRuntimeException;
+import com.laytonsmith.core.exceptions.MarshalException;
 import com.laytonsmith.core.natives.interfaces.Mixed;
 
 import java.lang.reflect.Field;
@@ -1154,7 +1160,12 @@ public class EntityManagement {
 			MCEntity ent = Static.getEntity(args[0], t);
 			try {
 				MCEntityEffect mee = MCEntityEffect.valueOf(args[1].val().toUpperCase());
-				ent.playEffect(mee);
+				if(mee == MCEntityEffect.HURT && ent instanceof MCLivingEntity living) {
+					// Since 1.19.4 the hurt animation is a dedicated packet, not an entity status.
+					living.playHurtAnimation(0);
+				} else {
+					ent.playEffect(mee);
+				}
 			} catch(IllegalArgumentException iae) {
 				MSLog.GetLogger().e(Tags.GENERAL, "Invalid EntityEffect: " + args[1].val(), t);
 			}
@@ -1173,7 +1184,8 @@ public class EntityManagement {
 					+ " the death effect makes the mob invisible to players and"
 					+ " immune to melee attacks. When used on players, they are"
 					+ " shown the respawn menu, but because they are not actually"
-					+ " dead, they can only log out. ---- Possible effects are: "
+					+ " dead, they can only log out. HURT plays the vanilla hurt animation (red flash) on a living"
+					+ " entity without dealing damage. ---- Possible effects are: "
 					+ StringUtils.Join(MCEntityEffect.values(), ", ", ", or ", " or ");
 		}
 
@@ -6029,6 +6041,270 @@ public class EntityManagement {
 
 		@Override
 		public Version since() {
+			return MSVersion.V3_3_5;
+		}
+	}
+
+	private static final String ENTITY_DATA_KEY = "commandhelper:entity_data";
+	private static final String LEGACY_ENTITY_DATA_KEY = "chfeatures:data";
+
+	private static CArray ReadEntityData(MCEntity entity, Target t) {
+		MCTagContainer tags = entity.getCustomTags();
+		Object json = tags.get(StaticLayer.GetConvertor().GetNamespacedKey(ENTITY_DATA_KEY), MCTagType.STRING);
+		if(json == null) {
+			// data stored by the CHFeatures extension
+			json = tags.get(StaticLayer.GetConvertor().GetNamespacedKey(LEGACY_ENTITY_DATA_KEY), MCTagType.STRING);
+		}
+		if(json == null) {
+			return CArray.GetAssociativeArray(t);
+		}
+		try {
+			Construct decoded = Construct.json_decode((String) json, t);
+			if(decoded instanceof CArray array) {
+				return array;
+			}
+			return CArray.GetAssociativeArray(t);
+		} catch (MarshalException ex) {
+			throw new CREFormatException("Could not decode stored entity data: " + ex.getMessage(), t);
+		}
+	}
+
+	private static void WriteEntityData(MCEntity entity, CArray data, Target t) {
+		MCTagContainer tags = entity.getCustomTags();
+		MCNamespacedKey key = StaticLayer.GetConvertor().GetNamespacedKey(ENTITY_DATA_KEY);
+		if(data == null) {
+			tags.remove(key);
+		} else {
+			String json;
+			try {
+				json = Construct.json_encode(data, t);
+			} catch (MarshalException ex) {
+				throw new CREFormatException("Could not encode entity data: " + ex.getMessage()
+						+ " (only arrays, strings, ints, doubles, booleans and null are storable)", t);
+			}
+			tags.set(key, MCTagType.STRING, json);
+		}
+		// moves data stored by the CHFeatures extension to the new key
+		tags.remove(StaticLayer.GetConvertor().GetNamespacedKey(LEGACY_ENTITY_DATA_KEY));
+	}
+
+	@api(environments = {CommandHelperEnvironment.class})
+	@seealso({set_entity_data.class})
+	public static class get_entity_data extends EntityFunction {
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{CREBadEntityException.class, CRECastException.class,
+				CRELengthException.class, CREFormatException.class};
+		}
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			MCEntity entity = Static.getEntity(args[0], t);
+			CArray data = ReadEntityData(entity, t);
+			if(args.length == 1) {
+				return data;
+			}
+			String key = args[1].val();
+			if(!data.containsKey(key)) {
+				return CNull.NULL;
+			}
+			return data.get(key, t);
+		}
+
+		@Override
+		public String getName() {
+			return "get_entity_data";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{1, 2};
+		}
+
+		@Override
+		public String docs() {
+			return "mixed {entityUUID, [key]} Gets custom data stored on an entity with {{function|set_entity_data}}."
+					+ " Without a key, returns the whole associative array (an empty array if nothing is stored)."
+					+ " With a key, returns the value at that key, or null if it doesn't exist."
+					+ " Data persists through restarts and chunk unloads, and works on all entities including players."
+					+ " It is stored as a JSON string in the entity's persistent data container under the key"
+					+ " \"" + ENTITY_DATA_KEY + "\". If that key is missing, data stored by the CHFeatures extension"
+					+ " (\"" + LEGACY_ENTITY_DATA_KEY + "\") is read instead.";
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
+	}
+
+	@api(environments = {CommandHelperEnvironment.class})
+	@seealso({get_entity_data.class})
+	public static class set_entity_data extends EntityFunction {
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{CREBadEntityException.class, CRECastException.class,
+				CRELengthException.class, CREFormatException.class};
+		}
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			MCEntity entity = Static.getEntity(args[0], t);
+			if(args.length == 2) {
+				// replace everything: an array, or null to clear
+				if(args[1] instanceof CNull) {
+					WriteEntityData(entity, null, t);
+				} else if(args[1].isInstanceOf(CArray.TYPE)) {
+					WriteEntityData(entity, (CArray) args[1], t);
+				} else {
+					throw new CRECastException("Expecting an array (or null to clear) as the second argument.", t);
+				}
+			} else {
+				// one key: a null value removes the key
+				String key = args[1].val();
+				CArray data = ReadEntityData(entity, t);
+				if(args[2] instanceof CNull) {
+					if(data.containsKey(key)) {
+						data.remove(new CString(key, t));
+					}
+				} else {
+					data.set(new CString(key, t), args[2], t);
+				}
+				WriteEntityData(entity, data, t);
+			}
+			return CVoid.VOID;
+		}
+
+		@Override
+		public String getName() {
+			return "set_entity_data";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{2, 3};
+		}
+
+		@Override
+		public String docs() {
+			return "void {entityUUID, array | entityUUID, key, value} Stores custom data on an entity."
+					+ " With an array, replaces all stored data (null clears everything)."
+					+ " With a key and value, sets just that key (a null value removes the key)."
+					+ " Values may be arrays, strings, ints, doubles, booleans or null."
+					+ " Data persists through restarts and chunk unloads, and works on all entities including players."
+					+ " Writing also removes data stored by the CHFeatures extension (\"" + LEGACY_ENTITY_DATA_KEY
+					+ "\"), so that old data moves to the new key. See {{function|get_entity_data}}.";
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
+	}
+
+	@api(environments = {CommandHelperEnvironment.class})
+	public static class heal_entity extends EntityFunction {
+
+		@Override
+		public Class<? extends CREThrowable>[] thrown() {
+			return new Class[]{CREBadEntityException.class, CRECastException.class,
+				CRELengthException.class, CREFormatException.class, CRERangeException.class};
+		}
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			MCLivingEntity entity = Static.getLivingEntity(args[0], t);
+			double amount = ArgumentValidation.getDouble(args[1], t);
+			if(amount < 0) {
+				throw new CRERangeException("The heal amount cannot be negative.", t);
+			}
+			MCRegainReason reason = MCRegainReason.CUSTOM;
+			if(args.length == 3) {
+				try {
+					reason = MCRegainReason.valueOf(args[2].val().toUpperCase());
+				} catch (IllegalArgumentException ex) {
+					throw new CREFormatException("Invalid regain reason: " + args[2].val() + ". Must be one of "
+							+ StringUtils.Join(MCRegainReason.values(), ", ", ", or ", " or "), t);
+				}
+			}
+			try {
+				return new CDouble(entity.heal(amount, reason), t);
+			} catch (IllegalArgumentException ex) {
+				throw new CRERangeException(ex.getMessage(), t);
+			}
+		}
+
+		@Override
+		public String getName() {
+			return "heal_entity";
+		}
+
+		@Override
+		public Integer[] numArgs() {
+			return new Integer[]{2, 3};
+		}
+
+		@Override
+		public String docs() {
+			return "double {entityUUID, amount, [reason]} Heals a living entity by the given amount through the normal"
+					+ " heal pipeline, and returns the health actually gained. This fires the entity_regain_health"
+					+ " event with the given regain reason (default CUSTOM), so the heal can be cancelled or changed"
+					+ " (then the return value is 0 or the changed amount). Health is capped at max health."
+					+ " For players, the health is sent at once so the client flashes the hearts on the HUD."
+					+ " Reason can be one of " + StringUtils.Join(MCRegainReason.values(), ", ", ", or ", " or ") + ".";
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
+	}
+
+	@api(environments = {CommandHelperEnvironment.class})
+	public static class get_tracked_by extends EntityGetterFunction {
+
+		@Override
+		public Mixed exec(Target t, Environment environment, Mixed... args) throws ConfigRuntimeException {
+			MCEntity entity = Static.getEntity(args[0], t);
+			List<MCPlayer> trackers = entity.getTrackedBy();
+			CArray ret = new CArray(t);
+			// A player's own client always renders them, but the server does not count them as a tracker.
+			if(entity instanceof MCPlayer self) {
+				boolean listed = false;
+				for(MCPlayer tracker : trackers) {
+					if(tracker.getName().equals(self.getName())) {
+						listed = true;
+						break;
+					}
+				}
+				if(!listed) {
+					ret.push(new CString(self.getName(), t), t);
+				}
+			}
+			for(MCPlayer tracker : trackers) {
+				ret.push(new CString(tracker.getName(), t), t);
+			}
+			return ret;
+		}
+
+		@Override
+		public String getName() {
+			return "get_tracked_by";
+		}
+
+		@Override
+		public String docs() {
+			return "array {entityUUID} Returns an array of names of the players whose clients are currently tracking"
+					+ " the given entity, meaning they receive its movement and state packets (roughly: the entity is"
+					+ " within their view and tracking range). If the entity is a player, the array always includes"
+					+ " that player (their own client always renders them). Useful for sending per-entity data only"
+					+ " to clients that can actually see the entity.";
+		}
+
+		@Override
+		public MSVersion since() {
 			return MSVersion.V3_3_5;
 		}
 	}

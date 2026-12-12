@@ -112,6 +112,16 @@ public interface MCEntity extends MCMetadatable {
 
 	boolean removeScoreboardTag(String tag);
 
+	/**
+	 * @return the persistent data container of this entity
+	 */
+	MCTagContainer getCustomTags();
+
+	/**
+	 * @return the players whose clients are tracking this entity
+	 */
+	List<MCPlayer> getTrackedBy();
+
 	int getFreezingTicks();
 
 	void setFreezingTicks(int ticks);

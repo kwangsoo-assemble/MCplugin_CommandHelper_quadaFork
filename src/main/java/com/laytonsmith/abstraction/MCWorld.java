@@ -10,6 +10,7 @@ import com.laytonsmith.abstraction.enums.MCBiomeType;
 import com.laytonsmith.abstraction.enums.MCDifficulty;
 import com.laytonsmith.abstraction.enums.MCEffect;
 import com.laytonsmith.abstraction.enums.MCEntityType;
+import com.laytonsmith.abstraction.enums.MCHeightMap;
 import com.laytonsmith.abstraction.enums.MCParticle;
 import com.laytonsmith.abstraction.enums.MCSound;
 import com.laytonsmith.abstraction.enums.MCSoundCategory;
@@ -162,6 +163,14 @@ public interface MCWorld extends MCMetadatable {
 	void setBiome(MCLocation location, MCBiomeType type);
 
 	MCBlock getHighestBlockAt(int x, int z);
+
+	MCBlock getHighestBlockAt(int x, int z, MCHeightMap heightMap);
+
+	/**
+	 * Returns the highest top Y among the block collision shapes that overlap the given box,
+	 * or null if the box overlaps none. Blocks in unloaded chunks count as colliding up to the box top.
+	 */
+	Double getCollisionTop(double x1, double y1, double z1, double x2, double y2, double z2);
 
 	boolean explosion(MCLocation location, float size, boolean safe, boolean fire, MCEntity source);
 

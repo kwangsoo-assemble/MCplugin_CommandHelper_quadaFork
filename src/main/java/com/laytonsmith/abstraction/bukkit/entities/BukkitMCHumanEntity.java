@@ -6,11 +6,13 @@ import com.laytonsmith.abstraction.MCInventoryView;
 import com.laytonsmith.abstraction.MCItemStack;
 import com.laytonsmith.abstraction.MCLocation;
 import com.laytonsmith.abstraction.MCMerchant;
+import com.laytonsmith.abstraction.MCMerchantInventory;
 import com.laytonsmith.abstraction.MCNamespacedKey;
 import com.laytonsmith.abstraction.blocks.MCMaterial;
 import com.laytonsmith.abstraction.bukkit.BukkitMCInventory;
 import com.laytonsmith.abstraction.bukkit.BukkitMCInventoryView;
 import com.laytonsmith.abstraction.bukkit.BukkitMCItemStack;
+import com.laytonsmith.abstraction.bukkit.BukkitMCMerchantInventory;
 import com.laytonsmith.abstraction.enums.MCGameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -19,6 +21,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.Merchant;
+import org.bukkit.inventory.MerchantInventory;
 
 import java.util.UUID;
 
@@ -90,14 +93,40 @@ public class BukkitMCHumanEntity extends BukkitMCLivingEntity implements MCHuman
 		he.setItemOnCursor(((BukkitMCItemStack) item).asItemStack());
 	}
 
+	private static NamespacedKey cooldownGroup(String key) {
+		NamespacedKey k = NamespacedKey.fromString(key);
+		if(k == null) {
+			throw new IllegalArgumentException("Invalid cooldown group key: " + key);
+		}
+		return k;
+	}
+
 	@Override
 	public int getCooldown(MCMaterial material) {
 		return he.getCooldown((Material) material.getHandle());
 	}
 
 	@Override
+	public int getCooldown(String key) {
+		return he.getCooldown(cooldownGroup(key));
+	}
+
+	@Override
 	public void setCooldown(MCMaterial material, int ticks) {
 		he.setCooldown((Material) material.getHandle(), ticks);
+	}
+
+	@Override
+	public void setCooldown(String key, int ticks) {
+		he.setCooldown(cooldownGroup(key), ticks);
+	}
+
+	@Override
+	public MCMerchantInventory getOpenMerchantInventory() {
+		if(he.getOpenInventory().getTopInventory() instanceof MerchantInventory mi) {
+			return new BukkitMCMerchantInventory(mi);
+		}
+		return null;
 	}
 
 	@Override

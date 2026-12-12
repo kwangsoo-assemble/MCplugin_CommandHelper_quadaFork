@@ -4,6 +4,7 @@ import com.laytonsmith.abstraction.blocks.MCBlock;
 import com.laytonsmith.abstraction.blocks.MCMaterial;
 import com.laytonsmith.abstraction.enums.MCAttribute;
 import com.laytonsmith.abstraction.enums.MCPotionEffectType;
+import com.laytonsmith.abstraction.enums.MCRegainReason;
 import com.laytonsmith.core.constructs.Target;
 
 import java.util.HashSet;
@@ -76,6 +77,18 @@ public interface MCLivingEntity extends MCEntity, MCLeashable, MCProjectileSourc
 	void setRemoveWhenFarAway(boolean remove);
 
 	void setHealth(double health);
+
+	/**
+	 * Heals through the normal heal pipeline (fires the regain health event).
+	 * @return the health actually gained (0 if the heal was cancelled or health was full)
+	 */
+	double heal(double amount, MCRegainReason reason);
+
+	/**
+	 * Plays the vanilla hurt animation without dealing damage.
+	 * @param yaw the direction the damage came from, relative to the entity's facing
+	 */
+	void playHurtAnimation(float yaw);
 
 	void setLastDamage(double damage);
 

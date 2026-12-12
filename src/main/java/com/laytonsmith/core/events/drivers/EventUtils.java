@@ -5,11 +5,15 @@ import com.laytonsmith.abstraction.MCHumanEntity;
 import com.laytonsmith.abstraction.MCInventory;
 import com.laytonsmith.abstraction.MCItemStack;
 import com.laytonsmith.abstraction.MCLocation;
+import com.laytonsmith.abstraction.MCMerchant;
+import com.laytonsmith.abstraction.MCMerchantRecipe;
 import com.laytonsmith.abstraction.MCPlayer;
 import com.laytonsmith.abstraction.MCProjectileSource;
 import com.laytonsmith.abstraction.blocks.MCBlockProjectileSource;
 import com.laytonsmith.abstraction.enums.MCEquipmentSlot;
 import com.laytonsmith.core.ObjectGenerator;
+import com.laytonsmith.core.constructs.CArray;
+import com.laytonsmith.core.constructs.CBoolean;
 import com.laytonsmith.core.constructs.CInt;
 import com.laytonsmith.core.constructs.CNull;
 import com.laytonsmith.core.constructs.CString;
@@ -237,5 +241,64 @@ public final class EventUtils {
 		}
 		map.put("swap_slot", slot == null ? CNull.NULL : new CInt(slot, t));
 		map.put("swap_item", slot == null ? CNull.NULL : ObjectGenerator.GetGenerator().item(item, t));
+	}
+
+	// ---- trade ---------------------------------------------------------------------------------------------------
+
+	/**
+	 * A trade in the same array format as one element of get_merchant_trades().
+	 */
+	public static Mixed trade(MCMerchantRecipe r, Target t) {
+		if(r == null) {
+			return CNull.NULL;
+		}
+		CArray ret = CArray.GetAssociativeArray(t);
+		ret.set("result", ObjectGenerator.GetGenerator().item(r.getResult(), t), t);
+		CArray il = new CArray(t);
+		for(MCItemStack i : r.getIngredients()) {
+			il.push(ObjectGenerator.GetGenerator().item(i, t), t);
+		}
+		ret.set("ingredients", il, t);
+		ret.set("maxuses", new CInt(r.getMaxUses(), t), t);
+		ret.set("uses", new CInt(r.getUses(), t), t);
+		ret.set("hasxpreward", CBoolean.get(r.hasExperienceReward()), t);
+		return ret;
+	}
+
+	/**
+	 * The merchant specifier that the trade functions take: the entity UUID for a villager or wandering trader, the
+	 * id given to create_virtual_merchant() for a virtual merchant, otherwise null.
+	 */
+	public static Mixed merchant(MCEntity merchantEntity, MCMerchant merchant, Target t) {
+		if(merchantEntity != null) {
+			return new CString(merchantEntity.getUniqueId().toString(), t);
+		}
+		String id = virtualMerchantId(merchant);
+		return id == null ? CNull.NULL : new CString(id, t);
+	}
+
+	/**
+	 * Finds the id of a virtual merchant. The registry is private to the Trades functions class, so it is read
+	 * reflectively here; this returns null if that ever changes.
+	 */
+	@SuppressWarnings("unchecked")
+	private static String virtualMerchantId(MCMerchant merchant) {
+		if(merchant == null || merchant.getHandle() == null) {
+			return null;
+		}
+		try {
+			java.lang.reflect.Field f = com.laytonsmith.core.functions.Trades.class.getDeclaredField("VIRTUAL_MERCHANTS");
+			f.setAccessible(true);
+			Map<String, MCMerchant> merchants = (Map<String, MCMerchant>) f.get(null);
+			for(Map.Entry<String, MCMerchant> entry : merchants.entrySet()) {
+				MCMerchant m = entry.getValue();
+				if(m != null && merchant.getHandle().equals(m.getHandle())) {
+					return entry.getKey();
+				}
+			}
+		} catch (ReflectiveOperationException | RuntimeException ex) {
+			// fall through
+		}
+		return null;
 	}
 }

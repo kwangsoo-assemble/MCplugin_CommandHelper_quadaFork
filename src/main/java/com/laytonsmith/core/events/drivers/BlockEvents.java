@@ -11,6 +11,7 @@ import com.laytonsmith.abstraction.enums.MCIgniteCause;
 import com.laytonsmith.abstraction.enums.MCInstrument;
 import com.laytonsmith.abstraction.events.MCBlockBreakEvent;
 import com.laytonsmith.abstraction.events.MCBlockBurnEvent;
+import com.laytonsmith.abstraction.events.MCBlockDestroyEvent;
 import com.laytonsmith.abstraction.events.MCBlockDispenseEvent;
 import com.laytonsmith.abstraction.events.MCBlockExplodeEvent;
 import com.laytonsmith.abstraction.events.MCBlockFadeEvent;
@@ -1597,6 +1598,80 @@ public class BlockEvents {
 				mapEvent.put("location", ObjectGenerator.GetGenerator().location(event.getBlock().getLocation(), false));
 				return mapEvent;
 			}
+		}
+
+		@Override
+		public boolean modifyEvent(String key, Mixed value, BindableEvent e) {
+			return false;
+		}
+	}
+
+	@api
+	public static class block_destroy extends AbstractEvent {
+
+		@Override
+		public String getName() {
+			return "block_destroy";
+		}
+
+		@Override
+		public String docs() {
+			return "{block: <macro> The material name of the block about to be destroyed | world: <macro> The world name}"
+					+ " Fires when the server is about to destroy a block through Level.destroyBlock (Paper"
+					+ " BlockDestroyEvent): a plant or pressure plate losing its support after a block update, pistons,"
+					+ " or /setblock ... destroy. Players breaking blocks do not fire this (use block_break)."
+					+ " Cancelling leaves the block as it is, with no sound, particles or drops. Much cheaper than a"
+					+ " physics event: it only fires when a block is really destroyed. Paper only."
+					+ " {block: The material name before destruction (e.g. SWEET_BERRY_BUSH)"
+					+ " | blockdata: The block data string before destruction (e.g. minecraft:sweet_berry_bush[age=2])"
+					+ " | newdata: The block data string that would replace it (usually minecraft:air)"
+					+ " | location: The block location | world: The world name"
+					+ " | drops: Whether the block would drop items}"
+					+ " {}"
+					+ " {}";
+		}
+
+		@Override
+		public Driver driver() {
+			return Driver.BLOCK_DESTROY;
+		}
+
+		@Override
+		public BindableEvent convert(CArray manualObject, Target t) {
+			return null;
+		}
+
+		@Override
+		public Version since() {
+			return MSVersion.V3_3_5;
+		}
+
+		@Override
+		public boolean matches(Map<String, Mixed> prefilter, BindableEvent e) throws PrefilterNonMatchException {
+			if(e instanceof MCBlockDestroyEvent event) {
+				MCBlock block = event.getBlock();
+				Prefilters.match(prefilter, "block", block.getType().getName(), PrefilterType.MACRO);
+				Prefilters.match(prefilter, "world", block.getWorld().getName(), PrefilterType.MACRO);
+				return true;
+			}
+			return false;
+		}
+
+		@Override
+		public Map<String, Mixed> evaluate(BindableEvent e) throws EventException {
+			if(!(e instanceof MCBlockDestroyEvent event)) {
+				throw new EventException("Cannot convert event to MCBlockDestroyEvent");
+			}
+			Target t = Target.UNKNOWN;
+			Map<String, Mixed> map = evaluate_helper(e);
+			MCBlock block = event.getBlock();
+			map.put("block", new CString(block.getType().getName(), t));
+			map.put("blockdata", new CString(event.getBlockData(), t));
+			map.put("newdata", new CString(event.getNewData(), t));
+			map.put("location", ObjectGenerator.GetGenerator().location(block.getLocation(), false));
+			map.put("world", new CString(block.getWorld().getName(), t));
+			map.put("drops", CBoolean.get(event.willDrop()));
+			return map;
 		}
 
 		@Override

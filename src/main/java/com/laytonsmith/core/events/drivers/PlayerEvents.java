@@ -45,6 +45,7 @@ import com.laytonsmith.abstraction.events.MCPlayerResourcePackEvent;
 import com.laytonsmith.abstraction.events.MCPlayerRespawnEvent;
 import com.laytonsmith.abstraction.events.MCPlayerStopUsingItemEvent;
 import com.laytonsmith.abstraction.events.MCPlayerTeleportEvent;
+import com.laytonsmith.abstraction.events.MCPlayerTradeEvent;
 import com.laytonsmith.abstraction.events.MCPlayerToggleFlightEvent;
 import com.laytonsmith.abstraction.events.MCPlayerToggleSneakEvent;
 import com.laytonsmith.abstraction.events.MCPlayerToggleSprintEvent;
@@ -3058,6 +3059,73 @@ public class PlayerEvents {
 
 		@Override
 		public boolean modifyEvent(String key, Mixed value, BindableEvent event) {
+			return false;
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
+
+		@Override
+		public BindableEvent convert(CArray manualObject, Target t) {
+			return null;
+		}
+	}
+
+	@api
+	public static class player_trade extends AbstractEvent {
+
+		@Override
+		public String getName() {
+			return "player_trade";
+		}
+
+		@Override
+		public Driver driver() {
+			return Driver.PLAYER_TRADE;
+		}
+
+		@Override
+		public String docs() {
+			return "{}"
+					+ " Fires when a player completes a trade with a villager or wandering trader (Paper)."
+					+ " Trades with a virtual merchant do not fire this event. Cancelling the event cancels the trade."
+					+ " {player | uuid: The UUID of the player"
+					+ " | merchant: The entity UUID of the villager or wandering trader"
+					+ " | trade: The trade, in the same array format as one element of get_merchant_trades()"
+					+ " | reward_exp: Whether the merchant will give experience for this trade}"
+					+ " {reward_exp}"
+					+ " {}";
+		}
+
+		@Override
+		protected PrefilterBuilder getPrefilterBuilder() {
+			return new PrefilterBuilder<MCPlayerTradeEvent>()
+					.set("player", "The player that trades", new PlayerPrefilterMatcher<>());
+		}
+
+		@Override
+		public Map<String, Mixed> evaluate(BindableEvent event) throws EventException {
+			if(event instanceof MCPlayerTradeEvent e) {
+				Map<String, Mixed> map = evaluate_helper(e);
+				Target t = Target.UNKNOWN;
+				EventUtils.putPlayer(map, e.getPlayer());
+				map.put("merchant", EventUtils.merchant(e.getMerchantEntity(), e.getMerchant(), t));
+				map.put("trade", EventUtils.trade(e.getTrade(), t));
+				map.put("reward_exp", CBoolean.get(e.isRewardingExp()));
+				return map;
+			} else {
+				throw new EventException("Event received was not an MCPlayerTradeEvent.");
+			}
+		}
+
+		@Override
+		public boolean modifyEvent(String key, Mixed value, BindableEvent event) {
+			if(event instanceof MCPlayerTradeEvent e && key.equalsIgnoreCase("reward_exp")) {
+				e.setRewardExp(ArgumentValidation.getBooleanObject(value, value.getTarget()));
+				return true;
+			}
 			return false;
 		}
 

@@ -29,6 +29,7 @@ import com.laytonsmith.abstraction.events.MCPrepareGrindstoneEvent;
 import com.laytonsmith.abstraction.events.MCPrepareItemCraftEvent;
 import com.laytonsmith.abstraction.events.MCPrepareItemEnchantEvent;
 import com.laytonsmith.abstraction.events.MCPrepareSmithingEvent;
+import com.laytonsmith.abstraction.events.MCTradeSelectEvent;
 import com.laytonsmith.annotations.api;
 import com.laytonsmith.core.ArgumentValidation;
 import com.laytonsmith.core.MSLog;
@@ -1327,6 +1328,71 @@ public class InventoryEvents {
 					return true;
 				}
 			}
+			return false;
+		}
+
+		@Override
+		public Version since() {
+			return MSVersion.V3_3_5;
+		}
+	}
+
+	@api
+	public static class trade_select extends AbstractEvent {
+
+		@Override
+		public String getName() {
+			return "trade_select";
+		}
+
+		@Override
+		public String docs() {
+			return "{player: <macro> The player name (case insensitive)}"
+					+ " Fires when a player selects a trade in a merchant window (villager, wandering trader or"
+					+ " virtual merchant). Cancelling the event keeps the previous selection."
+					+ " {player: the player | uuid: the UUID of the player"
+					+ " | index: the index of the selected trade in the merchant's trade list (0 is the first)"
+					+ " | merchant: the merchant as the trade functions take it: the entity UUID of a villager or"
+					+ " wandering trader, the id of a virtual merchant, otherwise null}"
+					+ " {}"
+					+ " {}";
+		}
+
+		@Override
+		public boolean matches(Map<String, Mixed> prefilter, BindableEvent event) throws PrefilterNonMatchException {
+			if(event instanceof MCTradeSelectEvent e) {
+				EventUtils.matchPlayer(prefilter, e.getWhoClicked().getName());
+				return true;
+			}
+			return false;
+		}
+
+		@Override
+		public BindableEvent convert(CArray manualObject, Target t) {
+			throw ConfigRuntimeException.CreateUncatchableException("Unsupported operation.", Target.UNKNOWN);
+		}
+
+		@Override
+		public Map<String, Mixed> evaluate(BindableEvent event) throws EventException {
+			if(event instanceof MCTradeSelectEvent e) {
+				Map<String, Mixed> map = evaluate_helper(e);
+				Target t = Target.UNKNOWN;
+				EventUtils.putPlayer(map, e.getWhoClicked());
+				map.put("index", new CInt(e.getIndex(), t));
+				map.put("merchant", EventUtils.merchant(e.getMerchantEntity(), e.getMerchant(), t));
+				return map;
+			} else {
+				throw new EventException("Event received was not an MCTradeSelectEvent.");
+			}
+		}
+
+		@Override
+		public Driver driver() {
+			return Driver.TRADE_SELECT;
+		}
+
+		@Override
+		public boolean modifyEvent(String key, Mixed value, BindableEvent event) {
 			return false;
 		}
 

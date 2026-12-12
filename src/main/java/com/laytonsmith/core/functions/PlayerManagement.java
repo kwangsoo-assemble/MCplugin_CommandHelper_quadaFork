@@ -5816,11 +5816,14 @@ public class PlayerManagement {
 			}
 
 			MCMaterial mat = StaticLayer.GetMaterial(materialName);
-			if(mat == null) {
-				throw new CREFormatException("Material name is invalid.", t);
+			if(mat != null) {
+				return new CInt(p.getCooldown(mat), t);
 			}
-
-			return new CInt(p.getCooldown(mat), t);
+			String group = MCNamespacedKey.normalize(materialName);
+			if(group == null) {
+				throw new CREFormatException("Material name or cooldown group key is invalid: " + materialName, t);
+			}
+			return new CInt(p.getCooldown(group), t);
 		}
 
 		@Override
@@ -5837,7 +5840,10 @@ public class PlayerManagement {
 		public String docs() {
 			return "int {[player], material} Gets the time left on the player's cooldown for the specified item type."
 					+ " This returns an integer representing the time in server ticks until any items of this material"
-					+ " can be used again by this player.";
+					+ " can be used again by this player. If the string is not a material name, it is read as a"
+					+ " custom cooldown group key ('namespace:key', without a namespace 'minecraft:' is assumed)."
+					+ " Custom groups match items whose minecraft:use_cooldown component declares the same"
+					+ " cooldown_group.";
 		}
 
 		@Override
@@ -5883,15 +5889,23 @@ public class PlayerManagement {
 			}
 
 			MCMaterial mat = StaticLayer.GetMaterial(materialName);
+			String group = null;
 			if(mat == null) {
-				throw new CREFormatException("Material name is invalid.", t);
+				group = MCNamespacedKey.normalize(materialName);
+				if(group == null) {
+					throw new CREFormatException("Material name or cooldown group key is invalid: " + materialName, t);
+				}
 			}
 
 			if(cooldown < 0) {
 				throw new CRERangeException("Cooldowns cannot be negative.", t);
 			}
 
-			p.setCooldown(mat, cooldown);
+			if(mat != null) {
+				p.setCooldown(mat, cooldown);
+			} else {
+				p.setCooldown(group, cooldown);
+			}
 			return CVoid.VOID;
 		}
 
@@ -5908,7 +5922,10 @@ public class PlayerManagement {
 		@Override
 		public String docs() {
 			return "int {[player], material, cooldown} Sets the player's cooldown time for the specified item type."
-					+ " The cooldown must be a positive integer representing server ticks.";
+					+ " The cooldown must be a positive integer representing server ticks. If the string is not a"
+					+ " material name, it is read as a custom cooldown group key ('namespace:key', without a namespace"
+					+ " 'minecraft:' is assumed). Custom groups apply the cooldown (including the HUD overlay) to items"
+					+ " whose minecraft:use_cooldown component declares the same cooldown_group.";
 		}
 
 		@Override

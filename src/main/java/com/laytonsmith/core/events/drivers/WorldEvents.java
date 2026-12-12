@@ -15,7 +15,6 @@ import com.laytonsmith.core.MSVersion;
 import com.laytonsmith.core.ObjectGenerator;
 import com.laytonsmith.core.constructs.CArray;
 import com.laytonsmith.core.constructs.CBoolean;
-import com.laytonsmith.core.constructs.CNull;
 import com.laytonsmith.core.constructs.CString;
 import com.laytonsmith.core.constructs.Target;
 import com.laytonsmith.core.events.AbstractEvent;
@@ -206,7 +205,8 @@ public final class WorldEvents {
 
 		@Override
 		public String docs() {
-			return "{world: <macro> | player: <macro> | type: <macro> | bonemeal: <boolean match>}"
+			return "{world: <macro> | player: <macro> The player name (case insensitive), or null for none"
+					+ " | type: <macro> | bonemeal: <boolean match>}"
 					+ "Fires when a tree grows."
 					+ "{world: The world in which the tree has grown."
 					+ " | type: The tree type, can be one of "
@@ -214,7 +214,8 @@ public final class WorldEvents {
 					+ " | blocks: An array containing all locations of grown blocks."
 					+ " | location: The location of the sapling."
 					+ " | bonemeal: If the tree has grown due to a bonemeal or not."
-					+ " | player: The player who used the bonemeal, or null if no bonemeal was used.}"
+					+ " | player: The player who used the bonemeal, or null if no bonemeal was used."
+					+ " | uuid: The UUID of that player, or null.}"
 					+ "{}"
 					+ "{}";
 		}
@@ -229,16 +230,8 @@ public final class WorldEvents {
 			if(e instanceof MCStructureGrowEvent) {
 				MCStructureGrowEvent event = (MCStructureGrowEvent) e;
 				Prefilters.match(prefilter, "world", event.getWorld().getName(), Prefilters.PrefilterType.MACRO);
-				if(prefilter.containsKey("player")) {
-					MCPlayer player = event.getPlayer();
-					if(player == null) {
-						if(!(prefilter.get("player") instanceof CNull)) {
-							return false;
-						}
-					} else if(!player.getName().equals(prefilter.get("player").val())) {
-						return false;
-					}
-				}
+				MCPlayer player = event.getPlayer();
+				EventUtils.matchPlayer(prefilter, player == null ? null : player.getName());
 				Prefilters.match(prefilter, "type", event.getSpecies().name(), Prefilters.PrefilterType.MACRO);
 				Prefilters.match(prefilter, "bonemeal", event.isFromBonemeal(), Prefilters.PrefilterType.BOOLEAN_MATCH);
 				return true;
@@ -259,7 +252,7 @@ public final class WorldEvents {
 			r.put("blocks", a);
 			r.put("location", ObjectGenerator.GetGenerator().location(event.getLocation(), false));
 			MCPlayer player = event.getPlayer();
-			r.put("player", player == null ? CNull.NULL : new CString(player.getName(), Target.UNKNOWN));
+			EventUtils.putPlayer(r, player);
 			r.put("type", new CString(event.getSpecies().name(), Target.UNKNOWN));
 			r.put("bonemeal", CBoolean.get(event.isFromBonemeal()));
 			return r;

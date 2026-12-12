@@ -40,7 +40,9 @@ import com.laytonsmith.abstraction.events.MCBlockPlaceEvent;
 import com.laytonsmith.abstraction.events.MCNotePlayEvent;
 import com.laytonsmith.abstraction.events.MCSignChangeEvent;
 import com.laytonsmith.abstraction.events.MCBlockFormEvent;
+import com.laytonsmith.abstraction.events.MCBlockDestroyEvent;
 import com.laytonsmith.annotations.abstraction;
+import com.destroystokyo.paper.event.block.BlockDestroyEvent;
 import com.laytonsmith.core.Static;
 import com.laytonsmith.core.constructs.CArray;
 import com.laytonsmith.core.constructs.CString;
@@ -648,6 +650,43 @@ public class BukkitBlockEvents {
 		@Override
 		public MCBlockState getNewState() {
 			return new BukkitMCBlockState(event.getNewState());
+		}
+
+		@Override
+		public Object _GetObject() {
+			return event;
+		}
+	}
+
+	/**
+	 * Paper only (com.destroystokyo.paper.event.block.BlockDestroyEvent). Only loaded when that event fires.
+	 */
+	@abstraction(type = Implementation.Type.BUKKIT)
+	public static class BukkitMCBlockDestroyEvent implements MCBlockDestroyEvent {
+		BlockDestroyEvent event;
+
+		public BukkitMCBlockDestroyEvent(BlockDestroyEvent event) {
+			this.event = event;
+		}
+
+		@Override
+		public MCBlock getBlock() {
+			return new BukkitMCBlock(event.getBlock());
+		}
+
+		@Override
+		public String getBlockData() {
+			return event.getBlock().getBlockData().getAsString();
+		}
+
+		@Override
+		public String getNewData() {
+			return event.getNewState().getAsString();
+		}
+
+		@Override
+		public boolean willDrop() {
+			return event.willDrop();
 		}
 
 		@Override

@@ -2,12 +2,14 @@ package com.laytonsmith.abstraction.bukkit.events;
 
 import com.laytonsmith.abstraction.MCAnvilInventory;
 import com.laytonsmith.abstraction.MCCraftingInventory;
+import com.laytonsmith.abstraction.MCEntity;
 import com.laytonsmith.abstraction.MCEnchantmentOffer;
 import com.laytonsmith.abstraction.MCGrindstoneInventory;
 import com.laytonsmith.abstraction.MCHumanEntity;
 import com.laytonsmith.abstraction.MCInventory;
 import com.laytonsmith.abstraction.MCInventoryView;
 import com.laytonsmith.abstraction.MCItemStack;
+import com.laytonsmith.abstraction.MCMerchant;
 import com.laytonsmith.abstraction.MCPlayer;
 import com.laytonsmith.abstraction.MCRecipe;
 import com.laytonsmith.abstraction.MCSmithingInventory;
@@ -20,7 +22,9 @@ import com.laytonsmith.abstraction.bukkit.BukkitMCGrindstoneInventory;
 import com.laytonsmith.abstraction.bukkit.BukkitMCInventory;
 import com.laytonsmith.abstraction.bukkit.BukkitMCInventoryView;
 import com.laytonsmith.abstraction.bukkit.BukkitMCItemStack;
+import com.laytonsmith.abstraction.bukkit.BukkitMCMerchant;
 import com.laytonsmith.abstraction.bukkit.BukkitMCSmithingInventory;
+import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.abstraction.bukkit.blocks.BukkitMCBlock;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCHumanEntity;
 import com.laytonsmith.abstraction.bukkit.entities.BukkitMCPlayer;
@@ -28,6 +32,7 @@ import com.laytonsmith.abstraction.enums.MCClickType;
 import com.laytonsmith.abstraction.enums.MCDragType;
 import com.laytonsmith.abstraction.enums.MCEnchantment;
 import com.laytonsmith.abstraction.enums.MCInventoryAction;
+import com.laytonsmith.abstraction.enums.MCInventoryCloseReason;
 import com.laytonsmith.abstraction.enums.MCResult;
 import com.laytonsmith.abstraction.enums.MCSlotType;
 import com.laytonsmith.abstraction.enums.bukkit.BukkitMCClickType;
@@ -48,8 +53,10 @@ import com.laytonsmith.abstraction.events.MCPrepareGrindstoneEvent;
 import com.laytonsmith.abstraction.events.MCPrepareItemCraftEvent;
 import com.laytonsmith.abstraction.events.MCPrepareItemEnchantEvent;
 import com.laytonsmith.abstraction.events.MCPrepareSmithingEvent;
+import com.laytonsmith.abstraction.events.MCTradeSelectEvent;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.enchantments.EnchantmentOffer;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.Event;
 import org.bukkit.event.Event.Result;
@@ -65,9 +72,11 @@ import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.inventory.PrepareGrindstoneEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.inventory.PrepareSmithingEvent;
+import org.bukkit.event.inventory.TradeSelectEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Merchant;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -158,6 +167,11 @@ public class BukkitInventoryEvents {
 		public MCHumanEntity getPlayer() {
 			return new BukkitMCHumanEntity(ioe.getPlayer());
 		}
+
+		@Override
+		public void setTitleOverride(String title) {
+			ioe.titleOverride(title == null ? null : BukkitText.in(title));
+		}
 	}
 
 	public static class BukkitMCInventoryCloseEvent extends BukkitMCInventoryEvent implements MCInventoryCloseEvent {
@@ -172,6 +186,15 @@ public class BukkitInventoryEvents {
 		@Override
 		public MCHumanEntity getPlayer() {
 			return new BukkitMCHumanEntity(ice.getPlayer());
+		}
+
+		@Override
+		public MCInventoryCloseReason getReason() {
+			try {
+				return MCInventoryCloseReason.valueOf(ice.getReason().name());
+			} catch (IllegalArgumentException ex) {
+				return MCInventoryCloseReason.UNKNOWN;
+			}
 		}
 	}
 
@@ -584,6 +607,11 @@ public class BukkitInventoryEvents {
 		public MCAnvilInventory getInventory() {
 			return new BukkitMCAnvilInventory(e.getInventory());
 		}
+
+		@Override
+		public String getRenameText() {
+			return e.getView().getRenameText();
+		}
 	}
 
 	public static class BukkitMCPrepareSmithingEvent extends BukkitMCInventoryEvent implements MCPrepareSmithingEvent {
@@ -631,6 +659,33 @@ public class BukkitInventoryEvents {
 		@Override
 		public MCGrindstoneInventory getInventory() {
 			return new BukkitMCGrindstoneInventory(e.getInventory());
+		}
+	}
+
+	public static class BukkitMCTradeSelectEvent extends BukkitMCInventoryInteractEvent implements MCTradeSelectEvent {
+
+		TradeSelectEvent tse;
+
+		public BukkitMCTradeSelectEvent(TradeSelectEvent e) {
+			super(e);
+			tse = e;
+		}
+
+		@Override
+		public int getIndex() {
+			return tse.getIndex();
+		}
+
+		@Override
+		public MCMerchant getMerchant() {
+			Merchant m = tse.getMerchant();
+			return m == null ? null : new BukkitMCMerchant(m, null);
+		}
+
+		@Override
+		public MCEntity getMerchantEntity() {
+			Merchant m = tse.getMerchant();
+			return m instanceof Entity entity ? BukkitConvertor.BukkitGetCorrectEntity(entity) : null;
 		}
 	}
 }

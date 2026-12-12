@@ -45,6 +45,7 @@ import com.laytonsmith.abstraction.events.MCPlayerResourcePackEvent;
 import com.laytonsmith.abstraction.events.MCPlayerRespawnEvent;
 import com.laytonsmith.abstraction.events.MCPlayerStopUsingItemEvent;
 import com.laytonsmith.abstraction.events.MCPlayerTeleportEvent;
+import com.laytonsmith.abstraction.events.MCPlayerTradeEvent;
 import com.laytonsmith.abstraction.events.MCPlayerToggleFlightEvent;
 import com.laytonsmith.abstraction.events.MCPlayerToggleSneakEvent;
 import com.laytonsmith.abstraction.events.MCPlayerToggleSprintEvent;
@@ -132,9 +133,10 @@ public class PlayerEvents {
 			return "{}"
 					+ " Fires when a player's food level changes."
 					+ " Cancelling the event will cause the change to not be applied."
-					+ " {player: the player | level: the new food level to be applied"
+					+ " {player: the player | uuid: the UUID of the player | level: the new food level to be applied"
 					+ " | difference: the difference between the old level and the new"
-					+ " | item: The item array for the item that caused this change, or null if none}"
+					+ " | item: The item array for the item that caused this change, or null if none"
+					+ " | location: the location of the player (with yaw and pitch) | world: the world of the player}"
 					+ " {level: A different level to be applied }"
 					+ " {}";
 		}
@@ -142,9 +144,10 @@ public class PlayerEvents {
 		@Override
 		protected PrefilterBuilder getPrefilterBuilder() {
 			return new PrefilterBuilder<MCFoodLevelChangeEvent>()
-					.set("player", "The player whose food level changed", new StringPrefilterMatcher<>() {
+					.set("player", "The player whose food level changed (case insensitive)",
+							new MacroICPrefilterMatcher<MCFoodLevelChangeEvent>() {
 						@Override
-						protected String getProperty(MCFoodLevelChangeEvent event) {
+						protected Object getProperty(MCFoodLevelChangeEvent event) {
 							return event.getEntity().getName();
 						}
 					});
@@ -171,6 +174,8 @@ public class PlayerEvents {
 				} else {
 					ret.put("item", CNull.NULL);
 				}
+				EventUtils.putUuid(ret, event.getEntity());
+				EventUtils.putLocation(ret, event.getEntity());
 
 				return ret;
 			} else {
@@ -217,10 +222,16 @@ public class PlayerEvents {
 					+ " Fires when a player is finishes eating/drinking an item."
 					+ " Cancelling the event will cause any effects to not be"
 					+ " applied and the item to not be taken from the player."
-					+ " {player: The player consuming the item | item: The item being consumed"
-					+ " | hand: Either the main_hand or off_hand from which the item is consumed (MC 1.19.2+)}"
+					+ " {player: The player consuming the item | uuid: The UUID of the player | item: The item being consumed"
+					+ " | hand: Either the main_hand or off_hand from which the item is consumed (MC 1.19.2+)"
+					+ " | hand_slot: The slot of that hand as pinv() takes it (0-8 for the main hand, -106 for the off"
+					+ " hand) (MC 1.19.2+)"
+					+ " | replacement: The item that is left after consuming (for example the bowl or bottle), or null"
+					+ " for the default"
+					+ " | location: The location of the player (with yaw and pitch) | world: The world of the player}"
 					+ " {item: A different item to be consumed, changing this will"
-					+ " cause the original item to remain in the inventory}"
+					+ " cause the original item to remain in the inventory"
+					+ " | replacement: The item to leave after consuming, or null for the default}"
 					+ " {}";
 		}
 
@@ -265,12 +276,10 @@ public class PlayerEvents {
 				Mixed item = ObjectGenerator.GetGenerator().item(e.getItem(), Target.UNKNOWN);
 				ret.put("item", item);
 				if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_19_2)) {
-					if(e.getHand() == MCEquipmentSlot.WEAPON) {
-						ret.put("hand", new CString("main_hand", Target.UNKNOWN));
-					} else {
-						ret.put("hand", new CString("off_hand", Target.UNKNOWN));
-					}
+					EventUtils.putHand(ret, e.getHand(), e.getPlayer(), true);
 				}
+				ret.put("replacement", ObjectGenerator.GetGenerator().item(e.getReplacement(), Target.UNKNOWN));
+				EventUtils.putLocation(ret, e.getPlayer());
 				return ret;
 			} else {
 				throw new EventException("Cannot convert to MCPlayerItemConsumeEvent");
@@ -288,6 +297,11 @@ public class PlayerEvents {
 				MCPlayerItemConsumeEvent e = (MCPlayerItemConsumeEvent) event;
 				if(key.equalsIgnoreCase("item")) {
 					e.setItem(ObjectGenerator.GetGenerator().item(value, Target.UNKNOWN));
+					return true;
+				}
+				if(key.equalsIgnoreCase("replacement")) {
+					e.setReplacement(value instanceof CNull ? null
+							: ObjectGenerator.GetGenerator().item(value, value.getTarget()));
 					return true;
 				}
 			}
@@ -313,8 +327,9 @@ public class PlayerEvents {
 		public String docs() {
 			return "{}"
 					+ "Fires when a player is kicked from the game. "
-					+ "{player: the kicked player | message: the message shown to all online"
-					+ " players | reason: the message shown to the player getting kicked}"
+					+ "{player: the kicked player | uuid: the UUID of the player | message: the message shown to all online"
+					+ " players | reason: the message shown to the player getting kicked"
+					+ " | location: the location of the player (with yaw and pitch) | world: the world of the player}"
 					+ "{message|reason}"
 					+ "{}";
 		}
@@ -344,6 +359,7 @@ public class PlayerEvents {
 				//Fill in the event parameters
 				map.put("message", new CString(event.getMessage(), Target.UNKNOWN));
 				map.put("reason", new CString(event.getReason(), Target.UNKNOWN));
+				EventUtils.putLocation(map, event.getPlayer());
 				return map;
 			} else {
 				throw new EventException("Cannot convert e to MCPlayerKickEvent");
@@ -716,7 +732,9 @@ public class PlayerEvents {
 			return "{} "
 					+ "Fires when a player has finished login and is now joining the server and world."
 					+ " Cancelling the event does not prevent them from joining. See the player_login event or pkick()."
-					+ "{player: The player joining | world | join_message: The message that displays in chat"
+					+ "{player: The player joining | uuid: The UUID of the player | world"
+					+ " | location: The location of the player (with yaw and pitch)"
+					+ " | join_message: The message that displays in chat"
 					+ " | first_login: True if this is the first time the player has logged in.}"
 					+ "{join_message: Setting to null will prevent any message from displaying in chat}"
 					+ "{}";
@@ -758,6 +776,7 @@ public class PlayerEvents {
 				map.put("world", new CString(ple.getPlayer().getWorld().getName(), Target.UNKNOWN));
 				map.put("join_message", new CString(ple.getJoinMessage(), Target.UNKNOWN));
 				map.put("first_login", CBoolean.get(ple.getPlayer().isNewPlayer()));
+				EventUtils.putLocation(map, ple.getPlayer());
 				return map;
 			} else {
 				throw new EventException("Cannot convert e to PlayerLoginEvent");
@@ -809,7 +828,12 @@ public class PlayerEvents {
 					+ " in one tick, one for the block broken and one for the block or air behind it. If you want to"
 					+ " remove the item that is being used, you should also cancel the event."
 					+ "{action: Can be left_click_block, right_click_block, left_click_air, or right_click_air."
-					+ " | player | hand: The hand used, can be either main_hand or off_hand."
+					+ " | button: left or right"
+					+ " | player | uuid: The UUID of the player"
+					+ " | world: The world the player is in"
+					+ " | hand: The hand used, can be either main_hand or off_hand."
+					+ " | hand_slot: The slot of that hand as pinv() takes it (0-8 for the main hand, -106 for the off"
+					+ " hand), or null for physical interactions (pressure plates) where there is no hand."
 					+ " | item: The item array in the hand used, or null if there is nothing in that hand."
 					+ " | block: The type of block clicked, or null if no block was clicked."
 					+ " | location: The location array of the block clicked (exists only if block clicked)"
@@ -931,11 +955,7 @@ public class PlayerEvents {
 				}
 				map.put("world", new CString(pie.getPlayer().getWorld().getName(), Target.UNKNOWN));
 				map.put("item", ObjectGenerator.GetGenerator().item(pie.getItem(), Target.UNKNOWN));
-				if(pie.getHand() == MCEquipmentSlot.WEAPON) {
-					map.put("hand", new CString("main_hand", Target.UNKNOWN));
-				} else {
-					map.put("hand", new CString("off_hand", Target.UNKNOWN));
-				}
+				EventUtils.putHand(map, pie.getHand(), pie.getPlayer(), true);
 
 				return map;
 			} else {
@@ -1310,6 +1330,7 @@ public class PlayerEvents {
 			return "{}"
 					+ "Fires when a player dies."
 					+ "{player: The player that died |"
+					+ " uuid: The UUID of the player that died |"
 					+ " drops: An array of the items that will be dropped, or null |"
 					+ " xp: The amount of experience that will be dropped |"
 					+ " cause: The cause of death |"
@@ -1353,7 +1374,8 @@ public class PlayerEvents {
 			if(e instanceof MCPlayerDeathEvent) {
 				MCPlayerDeathEvent event = (MCPlayerDeathEvent) e;
 				Map<String, Mixed> map = super.evaluate(e);
-				map.putAll(evaluate_helper(e));
+				// Rule: keys the event put itself are not overwritten by the common helper keys
+				evaluate_helper(e).forEach(map::putIfAbsent);
 				map.put("death_message", new CString(event.getDeathMessage(), Target.UNKNOWN));
 				map.put("keep_inventory", CBoolean.get(event.getKeepInventory()));
 				map.put("keep_level", CBoolean.get(event.getKeepLevel()));
@@ -1433,7 +1455,8 @@ public class PlayerEvents {
 		public String docs() {
 			return "{}"
 					+ "Fires when a player disconnects."
-					+ "{message: The message to be sent}"
+					+ "{player | uuid: The UUID of the player | message: The message to be sent"
+					+ " | location: The location of the player (with yaw and pitch) | world: The world of the player}"
 					+ "{message}"
 					+ "{}";
 		}
@@ -1472,6 +1495,7 @@ public class PlayerEvents {
 				Map<String, Mixed> map = evaluate_helper(e);
 				//Fill in the event parameters
 				map.put("message", new CString(event.getMessage(), Target.UNKNOWN));
+				EventUtils.putLocation(map, event.getPlayer());
 				return map;
 			} else {
 				throw new EventException("Cannot convert e to MCPlayerQuitEvent");
@@ -1762,7 +1786,9 @@ public class PlayerEvents {
 			return "{}"
 					+ "Fires when a player runs a command. This fires before CommandHelper aliases."
 					+ "{command: The entire command the player ran"
-					+ "| prefix: Just the first part of the command, i.e. '/cmd' in '/cmd blah blah'}"
+					+ "| prefix: Just the first part of the command, i.e. '/cmd' in '/cmd blah blah'"
+					+ " | player | uuid: The UUID of the player"
+					+ " | location: The location of the player (with yaw and pitch) | world: The world of the player}"
 					+ "{command}"
 					+ "{}";
 		}
@@ -1833,6 +1859,7 @@ public class PlayerEvents {
 				StringHandling.parse_args pa = new StringHandling.parse_args();
 				CArray ca = (CArray) pa.exec(Target.UNKNOWN, null, new CString(event.getCommand(), Target.UNKNOWN));
 				map.put("prefix", new CString(ca.get(0, Target.UNKNOWN).val(), Target.UNKNOWN));
+				EventUtils.putLocation(map, event.getPlayer());
 
 				return map;
 			} else {
@@ -1874,7 +1901,9 @@ public class PlayerEvents {
 					+ " Fires when a player changes worlds, so it is not cancellable."
 					+ " To prevent a player from changing worlds, consider cancelling or modifying player_teleport"
 					+ " and player_spawn events."
-					+ "{player | from: The world the player is coming from | to: The world the player is now in}"
+					+ "{player | uuid: The UUID of the player | from: The world the player is coming from"
+					+ " | to: The world the player is now in"
+					+ " | location: The location of the player (with yaw and pitch) | world: The world the player is now in}"
 					+ "{}"
 					+ "{}";
 		}
@@ -1925,6 +1954,7 @@ public class PlayerEvents {
 				//Fill in the event parameters
 				map.put("from", new CString(event.getFrom().getName(), Target.UNKNOWN));
 				map.put("to", new CString(event.getTo().getName(), Target.UNKNOWN));
+				EventUtils.putLocation(map, event.getPlayer());
 				return map;
 			} else {
 				throw new EventException("Cannot convert e to MCWorldChangedEvent");
@@ -1971,7 +2001,8 @@ public class PlayerEvents {
 			return "{}"
 					+ " Fires when a player moves a certain distance, defined by the threshold prefilter,"
 					+ " which defaults to 1 meter. Prefilters are encouraged if you have a lot of players."
-					+ "{player | world | from: The location the player moved from | to: The location the player moved to}"
+					+ "{player | uuid: The UUID of the player | world | from: The location the player moved from"
+					+ " | to: The location the player moved to}"
 					+ "{}"
 					+ "{}";
 		}
@@ -2059,7 +2090,7 @@ public class PlayerEvents {
 			if(e instanceof MCPlayerMoveEvent) {
 				MCPlayerMoveEvent event = (MCPlayerMoveEvent) e;
 				Map<String, Mixed> map = new HashMap<>();
-				map.put("player", new CString(event.getPlayer().getName(), Target.UNKNOWN));
+				EventUtils.putPlayer(map, event.getPlayer());
 				map.put("world", new CString(event.getFrom().getWorld().getName(), Target.UNKNOWN));
 				map.put("from", ObjectGenerator.GetGenerator().location(event.getFrom()));
 				map.put("to", ObjectGenerator.GetGenerator().location(event.getTo()));
@@ -2099,9 +2130,12 @@ public class PlayerEvents {
 		public String docs() {
 			return "{}"
 					+ " Fires when a player casts or reels a fishing rod."
-					+ " {player | world | state | xp | hook: the fishhook entity id"
+					+ " {player | uuid: the UUID of the player | world | state | xp | hook: the fishhook entity id"
 					+ " | caught: the id of the snared entity, can be a fish item"
-					+ " | hand: the hand the fishing rod is in, only when state is FISHING (MC 1.19.2+)}"
+					+ " | hand: the hand the fishing rod is in, only when state is FISHING (MC 1.19.2+)"
+					+ " | hand_slot: the slot of that hand as pinv() takes it (0-8 for the main hand, -106 for the off"
+					+ " hand), only when state is FISHING (MC 1.19.2+)"
+					+ " | location: the location of the player (with yaw and pitch)}"
 					+ " {xp: the exp the player will get from catching a fish}"
 					+ " {}";
 		}
@@ -2160,12 +2194,9 @@ public class PlayerEvents {
 				}
 				ret.put("caught", caught);
 				if(state == MCFishingState.FISHING && Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_19_2)) {
-					if(event.getHand() == MCEquipmentSlot.WEAPON) {
-						ret.put("hand", new CString("main_hand", Target.UNKNOWN));
-					} else {
-						ret.put("hand", new CString("off_hand", Target.UNKNOWN));
-					}
+					EventUtils.putHand(ret, event.getHand(), event.getPlayer(), true);
 				}
+				EventUtils.putLocation(ret, event.getPlayer());
 				return ret;
 			} else {
 				throw new EventException("Could not convert to MCPlayerFishEvent");
@@ -2245,7 +2276,8 @@ public class PlayerEvents {
 			return "{}"
 					+ " Fires when something causes a player's gamemode to change. Cancelling the event will"
 					+ " cancel the change. The mode itself cannot be modified."
-					+ " {player: player whose mode is changing | newmode}"
+					+ " {player: player whose mode is changing | uuid: the UUID of the player | newmode"
+					+ " | location: the location of the player (with yaw and pitch) | world: the world of the player}"
 					+ " {}"
 					+ " {}";
 		}
@@ -2279,6 +2311,7 @@ public class PlayerEvents {
 				MCGamemodeChangeEvent e = (MCGamemodeChangeEvent) event;
 				Map<String, Mixed> ret = evaluate_helper(e);
 				ret.put("newmode", new CString(e.getNewGameMode().name(), Target.UNKNOWN));
+				EventUtils.putLocation(ret, e.getPlayer());
 				return ret;
 			} else {
 				throw new EventException("Could not convert to MCGamemodeChangeEvent.");
@@ -2313,7 +2346,8 @@ public class PlayerEvents {
 		public String docs() {
 			return "{}"
 					+ " Fires when a player's experience changes naturally."
-					+ " {player | amount}"
+					+ " {player | uuid: the UUID of the player | amount"
+					+ " | location: the location of the player (with yaw and pitch) | world: the world of the player}"
 					+ " {amount: an integer of the amount of exp that will be added to the player's total exp}"
 					+ " {}";
 		}
@@ -2335,6 +2369,7 @@ public class PlayerEvents {
 				MCExpChangeEvent e = (MCExpChangeEvent) event;
 				Map<String, Mixed> ret = evaluate_helper(e);
 				ret.put("amount", new CInt(e.getAmount(), Target.UNKNOWN));
+				EventUtils.putLocation(ret, e.getPlayer());
 				return ret;
 			} else {
 				throw new EventException("Could not convert to MCExpChangeEvent.");
@@ -2384,7 +2419,8 @@ public class PlayerEvents {
 					+ " {player: The player that edited the book | slot: The inventory slot number where the book is |"
 					+ " oldbook: The book before the editing (an array with keys title, author and pages) |"
 					+ " newbook: The book after the editing (an array with keys title, author and pages) |"
-					+ " signing: Whether or not the book is being signed}"
+					+ " signing: Whether or not the book is being signed | uuid: The UUID of the player |"
+					+ " location: The location of the player (with yaw and pitch) | world: The world of the player}"
 					+ " {title | author | pages | signing}"
 					+ " {}";
 		}
@@ -2462,6 +2498,7 @@ public class PlayerEvents {
 				mapEvent.put("newbook", newBookArray);
 				mapEvent.put("slot", new CInt(playerEditBookEvent.getSlot(), Target.UNKNOWN));
 				mapEvent.put("signing", CBoolean.get(playerEditBookEvent.isSigning()));
+				EventUtils.putLocation(mapEvent, playerEditBookEvent.getPlayer());
 				return mapEvent;
 			} else {
 				throw new EventException("Cannot convert event to PlayerEditBookEvent");
@@ -2793,7 +2830,8 @@ public class PlayerEvents {
 
 		@Override
 		public boolean matches(Map<String, Mixed> prefilter, BindableEvent e) throws PrefilterNonMatchException {
-			if(e instanceof MCPlayerBucketEvent) {
+			if(e instanceof MCPlayerBucketEvent event) {
+				EventUtils.matchPlayer(prefilter, event.getPlayer().getName());
 				return true;
 			}
 			return false;
@@ -2819,11 +2857,7 @@ public class PlayerEvents {
 				ret.put("location", ObjectGenerator.GetGenerator().location(e.getBlock().getLocation(), false));
 
 				if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_19_2)) {
-					if(e.getHand() == MCEquipmentSlot.WEAPON) {
-						ret.put("hand", new CString("main_hand", t));
-					} else {
-						ret.put("hand", new CString("off_hand", t));
-					}
+					EventUtils.putHand(ret, e.getHand(), e.getPlayer(), true);
 				}
 				ret.put("item", ObjectGenerator.GetGenerator().item(e.getItemStack(), t));
 
@@ -2844,11 +2878,14 @@ public class PlayerEvents {
 
 		@Override
 		public String docs() {
-			return "{} "
+			return "{player: <macro> The player name (case insensitive)} "
 					+ "Fired when a player fills a bucket in their hand from the world."
 					+ " { player: the player who used the bucket."
 					+ " | location: where the bucket was filled from."
 					+ " | hand: hand the player was holding the bucket in, either main_hand or off_hand (MC 1.19.2+)."
+					+ " | hand_slot: the slot of that hand as pinv() takes it (0-8 for the main hand, -106 for the off"
+					+ " hand) (MC 1.19.2+)."
+					+ " | uuid: the UUID of the player."
 					+ " | item: the bucket item the player ended up with. }"
 					+ "{} "
 					+ "{} "
@@ -2876,11 +2913,14 @@ public class PlayerEvents {
 
 		@Override
 		public String docs() {
-			return "{} "
+			return "{player: <macro> The player name (case insensitive)} "
 					+ "Fired when a player empties a bucket in their hand into the world."
 					+ " { player: the player who used the bucket."
 					+ " | location: where the bucket was emptied to."
 					+ " | hand: hand the player was holding the bucket in, either main_hand or off_hand (MC 1.19.2+)."
+					+ " | hand_slot: the slot of that hand as pinv() takes it (0-8 for the main hand, -106 for the off"
+					+ " hand) (MC 1.19.2+)."
+					+ " | uuid: the UUID of the player."
 					+ " | item: the bucket item the player ended up with. }"
 					+ "{} "
 					+ "{} "
@@ -2915,8 +2955,9 @@ public class PlayerEvents {
 		public String docs() {
 			return "{}"
 					+ " Fires when a player completes all criteria to unlock an advancement or recipe."
-					+ " {player | advancement | title: The advancement display title, if one exists (MC 1.17.1+ on"
-					+ " Paper, 1.18.2+ on Spigot)}"
+					+ " {player | uuid: The UUID of the player | advancement | title: The advancement display title,"
+					+ " if one exists (MC 1.17.1+ on Paper, 1.18.2+ on Spigot)"
+					+ " | location: The location of the player (with yaw and pitch) | world: The world of the player}"
 					+ " {}"
 					+ " {}";
 		}
@@ -2924,6 +2965,7 @@ public class PlayerEvents {
 		@Override
 		protected PrefilterBuilder getPrefilterBuilder() {
 			return new PrefilterBuilder<MCPlayerAdvancementDoneEvent>()
+					.set("player", "The player that completed the advancement", new PlayerPrefilterMatcher<>())
 					.set("advancement", "The namespaced key of the advancement completed", new MacroPrefilterMatcher<>() {
 						@Override
 						protected String getProperty(MCPlayerAdvancementDoneEvent event) {
@@ -2936,9 +2978,10 @@ public class PlayerEvents {
 		public Map<String, Mixed> evaluate(BindableEvent event) throws EventException {
 			if(event instanceof MCPlayerAdvancementDoneEvent e) {
 				Map<String, Mixed> map = new HashMap<>();
-				map.put("player", new CString(e.getPlayer().getName(), Target.UNKNOWN));
+				EventUtils.putPlayer(map, e.getPlayer());
 				map.put("advancement", new CString(e.getAdvancementKey().toString(), Target.UNKNOWN));
 				map.put("title", new CString(e.getTitle(), Target.UNKNOWN));
+				EventUtils.putLocation(map, e.getPlayer());
 				return map;
 			} else {
 				throw new EventException("Event received was not an MCPlayerAdvancementDoneEvent.");
@@ -2981,7 +3024,9 @@ public class PlayerEvents {
 					+ " goat horns, or spyglasses (not including when changing the held item)."
 					+ " Edible items will also fire this if the player stops consuming before completion."
 					+ " This event is only available on Paper 1.18.2+."
-					+ " {player | item: The item that was used. | ticks: The number of ticks the item was used.}"
+					+ " {player | uuid: The UUID of the player | item: The item that was used."
+					+ " | ticks: The number of ticks the item was used."
+					+ " | location: The location of the player (with yaw and pitch) | world: The world of the player}"
 					+ " {}"
 					+ " {}";
 		}
@@ -3002,9 +3047,10 @@ public class PlayerEvents {
 		public Map<String, Mixed> evaluate(BindableEvent event) throws EventException {
 			if(event instanceof MCPlayerStopUsingItemEvent e) {
 				Map<String, Mixed> map = new HashMap<>();
-				map.put("player", new CString(e.getPlayer().getName(), Target.UNKNOWN));
+				EventUtils.putPlayer(map, e.getPlayer());
 				map.put("item", ObjectGenerator.GetGenerator().item(e.getItem(), Target.UNKNOWN));
 				map.put("ticks", new CInt(e.getTicksHeldFor(), Target.UNKNOWN));
+				EventUtils.putLocation(map, e.getPlayer());
 				return map;
 			} else {
 				throw new EventException("Event received was not an MCPlayerStopUsingItemEvent.");
@@ -3013,6 +3059,73 @@ public class PlayerEvents {
 
 		@Override
 		public boolean modifyEvent(String key, Mixed value, BindableEvent event) {
+			return false;
+		}
+
+		@Override
+		public MSVersion since() {
+			return MSVersion.V3_3_5;
+		}
+
+		@Override
+		public BindableEvent convert(CArray manualObject, Target t) {
+			return null;
+		}
+	}
+
+	@api
+	public static class player_trade extends AbstractEvent {
+
+		@Override
+		public String getName() {
+			return "player_trade";
+		}
+
+		@Override
+		public Driver driver() {
+			return Driver.PLAYER_TRADE;
+		}
+
+		@Override
+		public String docs() {
+			return "{}"
+					+ " Fires when a player completes a trade with a villager or wandering trader (Paper)."
+					+ " Trades with a virtual merchant do not fire this event. Cancelling the event cancels the trade."
+					+ " {player | uuid: The UUID of the player"
+					+ " | merchant: The entity UUID of the villager or wandering trader"
+					+ " | trade: The trade, in the same array format as one element of get_merchant_trades()"
+					+ " | reward_exp: Whether the merchant will give experience for this trade}"
+					+ " {reward_exp}"
+					+ " {}";
+		}
+
+		@Override
+		protected PrefilterBuilder getPrefilterBuilder() {
+			return new PrefilterBuilder<MCPlayerTradeEvent>()
+					.set("player", "The player that trades", new PlayerPrefilterMatcher<>());
+		}
+
+		@Override
+		public Map<String, Mixed> evaluate(BindableEvent event) throws EventException {
+			if(event instanceof MCPlayerTradeEvent e) {
+				Map<String, Mixed> map = evaluate_helper(e);
+				Target t = Target.UNKNOWN;
+				EventUtils.putPlayer(map, e.getPlayer());
+				map.put("merchant", EventUtils.merchant(e.getMerchantEntity(), e.getMerchant(), t));
+				map.put("trade", EventUtils.trade(e.getTrade(), t));
+				map.put("reward_exp", CBoolean.get(e.isRewardingExp()));
+				return map;
+			} else {
+				throw new EventException("Event received was not an MCPlayerTradeEvent.");
+			}
+		}
+
+		@Override
+		public boolean modifyEvent(String key, Mixed value, BindableEvent event) {
+			if(event instanceof MCPlayerTradeEvent e && key.equalsIgnoreCase("reward_exp")) {
+				e.setRewardExp(ArgumentValidation.getBooleanObject(value, value.getTarget()));
+				return true;
+			}
 			return false;
 		}
 

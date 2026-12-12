@@ -8,6 +8,8 @@ import com.laytonsmith.abstraction.MCEntity;
 import com.laytonsmith.abstraction.MCHumanEntity;
 import com.laytonsmith.abstraction.MCItemStack;
 import com.laytonsmith.abstraction.MCLocation;
+import com.laytonsmith.abstraction.MCMerchant;
+import com.laytonsmith.abstraction.MCMerchantRecipe;
 import com.laytonsmith.abstraction.MCNamespacedKey;
 import com.laytonsmith.abstraction.MCPlayer;
 import com.laytonsmith.abstraction.MCWorld;
@@ -18,6 +20,8 @@ import com.laytonsmith.abstraction.bukkit.BukkitConvertor;
 import com.laytonsmith.abstraction.bukkit.BukkitMCBookMeta;
 import com.laytonsmith.abstraction.bukkit.BukkitMCItemStack;
 import com.laytonsmith.abstraction.bukkit.BukkitMCLocation;
+import com.laytonsmith.abstraction.bukkit.BukkitMCMerchant;
+import com.laytonsmith.abstraction.bukkit.BukkitMCMerchantRecipe;
 import com.laytonsmith.abstraction.bukkit.BukkitMCNamespacedKey;
 import com.laytonsmith.abstraction.bukkit.BukkitMCServer;
 import com.laytonsmith.abstraction.bukkit.BukkitMCWorld;
@@ -73,6 +77,7 @@ import com.laytonsmith.abstraction.events.MCPlayerTeleportEvent;
 import com.laytonsmith.abstraction.events.MCPlayerToggleFlightEvent;
 import com.laytonsmith.abstraction.events.MCPlayerToggleSneakEvent;
 import com.laytonsmith.abstraction.events.MCPlayerToggleSprintEvent;
+import com.laytonsmith.abstraction.events.MCPlayerTradeEvent;
 import com.laytonsmith.abstraction.events.MCWorldChangedEvent;
 import com.laytonsmith.annotations.abstraction;
 import com.laytonsmith.core.Static;
@@ -80,6 +85,7 @@ import io.papermc.paper.advancement.AdvancementDisplay;
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import io.papermc.paper.event.player.PlayerStopUsingItemEvent;
+import io.papermc.paper.event.player.PlayerTradeEvent;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.chat.SignedMessage;
 import net.kyori.adventure.text.Component;
@@ -234,6 +240,17 @@ public class BukkitPlayerEvents {
 				return MCEquipmentSlot.WEAPON;
 			}
 			return MCEquipmentSlot.OFF_HAND;
+		}
+
+		@Override
+		public MCItemStack getReplacement() {
+			ItemStack r = pic.getReplacement();
+			return r == null ? null : new BukkitMCItemStack(r);
+		}
+
+		@Override
+		public void setReplacement(MCItemStack item) {
+			pic.setReplacement(item == null ? null : ((BukkitMCItemStack) item).asItemStack());
 		}
 
 		public static BukkitMCPlayerItemConsumeEvent _instantiate(MCPlayer player, MCItemStack item) {
@@ -1311,5 +1328,40 @@ public class BukkitPlayerEvents {
 			return this.e.getTicksHeldFor();
 		}
 
+	}
+
+	public static class BukkitMCPlayerTradeEvent extends BukkitMCPlayerEvent implements MCPlayerTradeEvent {
+
+		PlayerTradeEvent e;
+
+		public BukkitMCPlayerTradeEvent(PlayerTradeEvent event) {
+			super(event);
+			this.e = event;
+		}
+
+		@Override
+		public MCMerchant getMerchant() {
+			return new BukkitMCMerchant(e.getMerchant(), null);
+		}
+
+		@Override
+		public MCEntity getMerchantEntity() {
+			return BukkitConvertor.BukkitGetCorrectEntity(e.getMerchant());
+		}
+
+		@Override
+		public MCMerchantRecipe getTrade() {
+			return e.getTrade() == null ? null : new BukkitMCMerchantRecipe(e.getTrade());
+		}
+
+		@Override
+		public boolean isRewardingExp() {
+			return e.isRewardingExp();
+		}
+
+		@Override
+		public void setRewardExp(boolean rewardExp) {
+			e.setRewardExp(rewardExp);
+		}
 	}
 }

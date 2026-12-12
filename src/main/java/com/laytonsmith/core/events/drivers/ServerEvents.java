@@ -64,7 +64,8 @@ public class ServerEvents {
 		@Override
 		public String docs() {
 			return "{prefix: <string match> The first part of the command, i.e. 'cmd' in '/cmd blah blah'"
-					+ " | type: <string match> The command sender type}"
+					+ " | type: <string match> The command sender type"
+					+ " | sendertype: <string match> The same as type (the name the data uses)}"
 					+ "This event is fired off when any command is run from the console or commandblock. This fires"
 					+ " before CommandHelper aliases, allowing you to insert control beforehand. Be careful with this"
 					+ " event, because it can override ALL server commands, potentially creating all sorts of havoc."
@@ -93,8 +94,10 @@ public class ServerEvents {
 			MCServerCommandEvent event = (MCServerCommandEvent) e;
 			String prefix = event.getCommand().split(" ", 2)[0];
 			Prefilters.match(prefilter, "prefix", prefix, PrefilterType.STRING_MATCH);
-			Prefilters.match(prefilter, "sendertype",
-					getCommandsenderString(event.getCommandSender()), PrefilterType.STRING_MATCH);
+			String senderType = getCommandsenderString(event.getCommandSender());
+			Prefilters.match(prefilter, "sendertype", senderType, PrefilterType.STRING_MATCH);
+			// "type" is the name the docs have always given; it was never read before
+			Prefilters.match(prefilter, "type", senderType, PrefilterType.STRING_MATCH);
 			return true;
 		}
 

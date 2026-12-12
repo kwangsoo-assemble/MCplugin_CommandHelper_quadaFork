@@ -28,6 +28,7 @@ public enum Driver {
 	NOTE_PLAY,
 	BLOCK_FADE,
 	BLOCK_FORM,
+	BLOCK_DESTROY,
 	/**
 	 * Entity events
 	 */
@@ -71,6 +72,7 @@ public enum Driver {
 	ITEM_PRE_ANVIL,
 	ITEM_PRE_SMITHING,
 	ITEM_PRE_GRINDSTONE(MCVersion.MC1_19_3),
+	TRADE_SELECT,
 	/**
 	 * Player events
 	 */
@@ -106,6 +108,7 @@ public enum Driver {
 	FOOD_LEVEL_CHANGED,
 	RESOURCE_PACK_STATUS,
 	PLAYER_ADVANCEMENT_DONE,
+	PLAYER_TRADE,
 	/**
 	 * Plugin events
 	 */

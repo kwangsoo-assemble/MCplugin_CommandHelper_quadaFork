@@ -2,15 +2,18 @@ package com.laytonsmith.abstraction.bukkit.events.drivers;
 
 import com.laytonsmith.abstraction.MCItemStack;
 import com.laytonsmith.abstraction.bukkit.events.BukkitBlockEvents;
+import com.laytonsmith.annotations.EventIdentifier;
 import com.laytonsmith.core.events.Driver;
 import com.laytonsmith.core.events.EventUtils;
 
+import com.destroystokyo.paper.event.block.BlockDestroyEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.ExperienceOrb;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -153,5 +156,14 @@ public class BukkitBlockListener implements Listener {
 	public void onBlockForm(BlockFormEvent event) {
 		BukkitBlockEvents.BukkitBlockFormEventEvent form = new BukkitBlockEvents.BukkitBlockFormEventEvent(event);
 		EventUtils.TriggerListener(Driver.BLOCK_FORM, "block_form", form);
+	}
+
+	/**
+	 * Paper only. Registered by name (this listener is registered dynamically), so Spigot never loads the class.
+	 */
+	@EventIdentifier(event = Driver.BLOCK_DESTROY, className = "com.destroystokyo.paper.event.block.BlockDestroyEvent")
+	public void onBlockDestroy(Event event) {
+		BukkitBlockEvents.BukkitMCBlockDestroyEvent bde = new BukkitBlockEvents.BukkitMCBlockDestroyEvent((BlockDestroyEvent) event);
+		EventUtils.TriggerListener(Driver.BLOCK_DESTROY, "block_destroy", bde);
 	}
 }

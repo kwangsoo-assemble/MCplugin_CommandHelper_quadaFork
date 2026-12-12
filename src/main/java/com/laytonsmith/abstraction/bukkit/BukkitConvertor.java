@@ -377,7 +377,8 @@ public class BukkitConvertor extends AbstractConvertor {
 
 	@Override
 	public void Startup(CommandHelperPlugin chp) {
-		chp.registerEvents(BLOCK_LISTENER);
+		// Dynamic, because block_destroy listens for a Paper-only event by class name.
+		chp.registerEventsDynamic(BLOCK_LISTENER);
 		chp.registerEvents(ENTITY_LISTENER);
 		chp.registerEventsDynamic(INVENTORY_LISTENER);
 		chp.registerEventsDynamic(PLAYER_LISTENER);

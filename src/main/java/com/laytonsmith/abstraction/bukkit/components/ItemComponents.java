@@ -1,7 +1,11 @@
 package com.laytonsmith.abstraction.bukkit.components;
 
+import com.destroystokyo.paper.profile.ProfileProperty;
 import com.laytonsmith.abstraction.MCItemStack;
+import com.laytonsmith.abstraction.MCLocation;
 import com.laytonsmith.abstraction.bukkit.BukkitMCItemStack;
+import com.laytonsmith.abstraction.bukkit.BukkitMCLocation;
+import com.laytonsmith.abstraction.bukkit.BukkitRegistryKeys;
 import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.core.ArgumentValidation;
 import com.laytonsmith.core.ObjectGenerator;
@@ -17,7 +21,10 @@ import io.papermc.paper.block.pot.PotPatternType;
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.item.AttackRange;
 import io.papermc.paper.datacomponent.item.BannerPatternLayers;
+import io.papermc.paper.datacomponent.item.BlockItemDataProperties;
 import io.papermc.paper.datacomponent.item.BlocksAttacks;
+import io.papermc.paper.datacomponent.item.BundleContents;
+import io.papermc.paper.datacomponent.item.ChargedProjectiles;
 import io.papermc.paper.datacomponent.item.Consumable;
 import io.papermc.paper.datacomponent.item.CustomModelData;
 import io.papermc.paper.datacomponent.item.DamageResistant;
@@ -25,43 +32,64 @@ import io.papermc.paper.datacomponent.item.DeathProtection;
 import io.papermc.paper.datacomponent.item.DyedItemColor;
 import io.papermc.paper.datacomponent.item.Enchantable;
 import io.papermc.paper.datacomponent.item.Equippable;
+import io.papermc.paper.datacomponent.item.Fireworks;
 import io.papermc.paper.datacomponent.item.FoodProperties;
 import io.papermc.paper.datacomponent.item.ItemAdventurePredicate;
 import io.papermc.paper.datacomponent.item.ItemArmorTrim;
+import io.papermc.paper.datacomponent.item.ItemAttributeModifiers;
+import io.papermc.paper.datacomponent.item.ItemContainerContents;
 import io.papermc.paper.datacomponent.item.ItemEnchantments;
 import io.papermc.paper.datacomponent.item.JukeboxPlayable;
 import io.papermc.paper.datacomponent.item.KineticWeapon;
+import io.papermc.paper.datacomponent.item.LodestoneTracker;
 import io.papermc.paper.datacomponent.item.MapDecorations;
 import io.papermc.paper.datacomponent.item.MapId;
 import io.papermc.paper.datacomponent.item.MobVisibility;
 import io.papermc.paper.datacomponent.item.OminousBottleAmplifier;
 import io.papermc.paper.datacomponent.item.PiercingWeapon;
+import io.papermc.paper.datacomponent.item.PotDecorations;
+import io.papermc.paper.datacomponent.item.PotionContents;
 import io.papermc.paper.datacomponent.item.Repairable;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import io.papermc.paper.datacomponent.item.SeededContainerLoot;
+import io.papermc.paper.datacomponent.item.SignText;
 import io.papermc.paper.datacomponent.item.SulfurCubeContent;
+import io.papermc.paper.datacomponent.item.SuspiciousStewEffects;
 import io.papermc.paper.datacomponent.item.SwingAnimation;
 import io.papermc.paper.datacomponent.item.Tool;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import io.papermc.paper.datacomponent.item.UseCooldown;
 import io.papermc.paper.datacomponent.item.UseEffects;
+import io.papermc.paper.datacomponent.item.UseRemainder;
 import io.papermc.paper.datacomponent.item.VillagerFood;
 import io.papermc.paper.datacomponent.item.Weapon;
+import io.papermc.paper.datacomponent.item.WritableBookContent;
+import io.papermc.paper.datacomponent.item.WrittenBookContent;
+import io.papermc.paper.datacomponent.item.attribute.AttributeModifierDisplay;
 import io.papermc.paper.datacomponent.item.blocksattacks.DamageReduction;
 import io.papermc.paper.datacomponent.item.blocksattacks.ItemDamageFunction;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import io.papermc.paper.item.MapPostProcessing;
+import io.papermc.paper.potion.SuspiciousEffectEntry;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.set.RegistryKeySet;
+import io.papermc.paper.text.Filtered;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.util.TriState;
 import org.bukkit.Art;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
+import org.bukkit.FireworkEffect;
 import org.bukkit.Keyed;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.block.banner.PatternType;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.damage.DamageType;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Axolotl;
@@ -82,12 +110,19 @@ import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
 import org.bukkit.entity.ZombieNautilus;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemRarity;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.ItemType;
+import org.bukkit.inventory.meta.BlockDataMeta;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.trim.ArmorTrim;
 import org.bukkit.inventory.meta.trim.TrimMaterial;
 import org.bukkit.inventory.meta.trim.TrimPattern;
 import org.bukkit.map.MapCursor;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.profile.PlayerTextures;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -98,6 +133,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.function.BiFunction;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import static com.laytonsmith.abstraction.bukkit.components.ComponentValues.bool;
@@ -130,6 +169,11 @@ public final class ItemComponents {
 	}
 
 	private static final Map<String, ItemComponentCodec<?>> CODECS = new LinkedHashMap<>();
+
+	/**
+	 * The most slots a container component holds.
+	 */
+	static final int CONTAINER_SIZE = 256;
 
 	private static void add(ItemComponentCodec<?> codec) {
 		if(CODECS.put(codec.getName(), codec) != null) {
@@ -381,6 +425,48 @@ public final class ItemComponents {
 							getFloat(a, "visibility", 1f, t));
 				});
 
+		// (5) items, locations, profiles, potions and text inside: the inner values are in CommandHelper form (item
+		// arrays, location arrays, {r, g, b} colors, MiniMessage text)
+		value("attribute_modifiers", ItemAttributeModifiers.class, ItemComponents::readAttributeModifiers,
+				ItemComponents::writeAttributeModifiers);
+		value("bundle_contents", BundleContents.class,
+				(BundleContents v, Target t) -> readItemList(v.contents(), t),
+				(v, t) -> BundleContents.bundleContents(writeItemList(v, "bundle_contents", t)));
+		value("charged_projectiles", ChargedProjectiles.class,
+				(ChargedProjectiles v, Target t) -> readItemList(v.projectiles(), t),
+				(v, t) -> ChargedProjectiles.chargedProjectiles(writeItemList(v, "charged_projectiles", t)));
+		value("container", ItemContainerContents.class,
+				(ItemContainerContents v, Target t) -> readSlots(v.contents(), ItemComponents::isEmptyItem,
+						ItemComponents::readItem, t),
+				(v, t) -> ItemContainerContents.containerContents(writeSlots(v, "container", CONTAINER_SIZE,
+						ItemComponents::writeItem, ItemStack::empty, t)));
+		value("use_remainder", UseRemainder.class,
+				(UseRemainder v, Target t) -> readItem(v.transformInto(), t),
+				(v, t) -> UseRemainder.useRemainder(writeItem(v, t)));
+		value("fireworks", Fireworks.class, ItemComponents::readFireworks, ItemComponents::writeFireworks);
+		value("firework_explosion", FireworkEffect.class, ItemComponents::readFireworkExplosion,
+				(v, t) -> writeFireworkExplosion(v, "firework_explosion", t));
+		value("potion_contents", PotionContents.class, ItemComponents::readPotionContents,
+				ItemComponents::writePotionContents);
+		value("suspicious_stew_effects", SuspiciousStewEffects.class, ItemComponents::readStewEffects,
+				ItemComponents::writeStewEffects);
+		value("profile", ResolvableProfile.class, ItemComponents::readProfile, ItemComponents::writeProfile);
+		value("written_book_content", WrittenBookContent.class, ItemComponents::readWrittenBook,
+				ItemComponents::writeWrittenBook);
+		value("writable_book_content", WritableBookContent.class, ItemComponents::readWritableBook,
+				ItemComponents::writeWritableBook);
+		value("lodestone_tracker", LodestoneTracker.class, ItemComponents::readLodestone,
+				ItemComponents::writeLodestone);
+		value("pot_decorations", PotDecorations.class, ItemComponents::readPotDecorations,
+				ItemComponents::writePotDecorations);
+		// the Paper API can neither read nor build the block state properties: they go through the item meta
+		add(new ItemComponentCodec<Void>("block_state", "BLOCK_DATA", BlockItemDataProperties.class,
+				ItemComponents::readBlockState, ItemComponents::writeBlockState));
+		value("sign_text_front", SignText.class, ItemComponents::readSignText,
+				(v, t) -> writeSignText(v, "sign_text_front", t));
+		value("sign_text_back", SignText.class, ItemComponents::readSignText,
+				(v, t) -> writeSignText(v, "sign_text_back", t));
+
 		// (4) the two with their own shape
 		value("custom_model_data", CustomModelData.class, ItemComponents::readCustomModelData,
 				ItemComponents::writeCustomModelData);
@@ -421,16 +507,19 @@ public final class ItemComponents {
 
 	/**
 	 * Applies the vanilla component keys found in a meta array, after the other meta keys were applied. Keys that are
-	 * not vanilla components are ignored (they are CommandHelper keys).
+	 * not vanilla components are ignored (they are CommandHelper keys). Components written through the item meta
+	 * (block_state) go first, so that putting the meta back cannot undo another component of the array.
 	 */
 	public static void write(ItemStack is, CArray meta, Target t) {
 		if(is == null || is.isEmpty() || meta == null || !meta.isAssociative()) {
 			return;
 		}
-		for(ItemComponentCodec<?> codec : CODECS.values()) {
-			String name = codec.getName();
-			if(meta.containsKey(name)) {
-				codec.write(is, meta.get(name, t), t);
+		for(boolean throughItem : new boolean[]{true, false}) {
+			for(ItemComponentCodec<?> codec : CODECS.values()) {
+				String name = codec.getName();
+				if(codec.writesThroughItem() == throughItem && meta.containsKey(name)) {
+					codec.write(is, meta.get(name, t), t);
+				}
 			}
 		}
 	}
@@ -1076,6 +1165,864 @@ public final class ItemComponents {
 			item = is == null ? null : (ItemStack) is.getHandle();
 		}
 		return SulfurCubeContent.sulfurCubeContent(item == null ? ItemStack.empty() : item);
+	}
+
+	// ---- (5) ----
+
+	private static boolean isEmptyItem(ItemStack is) {
+		return is == null || is.isEmpty();
+	}
+
+	/**
+	 * An item as a CommandHelper item array, or null for an empty item.
+	 */
+	private static Mixed readItem(ItemStack is, Target t) {
+		if(isEmptyItem(is)) {
+			return CNull.NULL;
+		}
+		return ObjectGenerator.GetGenerator().item(new BukkitMCItemStack(is), t);
+	}
+
+	/**
+	 * A CommandHelper item array as an item. Null is an empty item.
+	 */
+	private static ItemStack writeItem(Mixed v, Target t) {
+		if(v instanceof CNull) {
+			return ItemStack.empty();
+		}
+		MCItemStack is = ObjectGenerator.GetGenerator().item(v, t);
+		Object handle = is == null ? null : is.getHandle();
+		return handle instanceof ItemStack s ? s : ItemStack.empty();
+	}
+
+	private static Mixed readItemList(List<ItemStack> items, Target t) {
+		CArray ret = new CArray(t);
+		for(ItemStack is : items) {
+			if(!isEmptyItem(is)) {
+				ret.push(readItem(is, t), t);
+			}
+		}
+		return ret;
+	}
+
+	private static List<ItemStack> writeItemList(Mixed v, String what, Target t) {
+		List<ItemStack> ret = new ArrayList<>();
+		for(Mixed m : list(v, what, t)) {
+			ItemStack is = writeItem(m, t);
+			if(!is.isEmpty()) {
+				ret.add(is);
+			}
+		}
+		return ret;
+	}
+
+	/**
+	 * A list where the index is the slot, as slot number to value. Empty slots are left out.
+	 */
+	static <T> CArray readSlots(List<T> items, Predicate<T> empty, BiFunction<T, Target, Mixed> out, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		for(int i = 0; i < items.size(); i++) {
+			T item = items.get(i);
+			if(!empty.test(item)) {
+				ret.set(i, out.apply(item, t), t);
+			}
+		}
+		return ret;
+	}
+
+	/**
+	 * Slot number to value (an associative array, or a normal array in slot order) as a list where the index is the
+	 * slot. Slots between are filled with the empty value, null values are empty.
+	 */
+	static <T> List<T> writeSlots(Mixed v, String what, int size, BiFunction<Mixed, Target, T> in, Supplier<T> empty,
+			Target t) {
+		if(!(v instanceof CArray a)) {
+			throw new CREFormatException("Expected an array of slot numbers to items for " + what + ", but got "
+					+ v.val(), t);
+		}
+		Map<Integer, T> bySlot = new TreeMap<>();
+		for(String key : a.stringKeySet()) {
+			int slot;
+			try {
+				slot = Integer.parseInt(key.trim());
+			} catch (NumberFormatException ex) {
+				throw new CREFormatException("Expected slot numbers as keys in " + what + ", but got \"" + key + "\"",
+						t);
+			}
+			if(slot < 0 || slot >= size) {
+				throw new CREFormatException("Slot " + slot + " is out of range (0 - " + (size - 1) + ") in " + what,
+						t);
+			}
+			Mixed m = a.get(key, t);
+			if(!(m instanceof CNull)) {
+				bySlot.put(slot, in.apply(m, t));
+			}
+		}
+		List<T> ret = new ArrayList<>();
+		for(Map.Entry<Integer, T> e : bySlot.entrySet()) {
+			while(ret.size() < e.getKey()) {
+				ret.add(empty.get());
+			}
+			ret.add(e.getValue());
+		}
+		return ret;
+	}
+
+	// attribute_modifiers
+
+	/**
+	 * The vanilla name of an attribute modifier operation.
+	 */
+	static String operationName(AttributeModifier.Operation op) {
+		switch(op) {
+			case ADD_NUMBER:
+				return "add_value";
+			case ADD_SCALAR:
+				return "add_multiplied_base";
+			case MULTIPLY_SCALAR_1:
+				return "add_multiplied_total";
+			default:
+				return op.name().toLowerCase(Locale.ROOT);
+		}
+	}
+
+	/**
+	 * An attribute modifier operation by its vanilla name or its Bukkit name (ADD_NUMBER, ADD_SCALAR,
+	 * MULTIPLY_SCALAR_1), in any case.
+	 *
+	 * @return The operation, or null if there is none with that name
+	 */
+	static AttributeModifier.Operation operation(String name) {
+		switch(name.trim().toLowerCase(Locale.ROOT)) {
+			case "add_value":
+			case "add_number":
+				return AttributeModifier.Operation.ADD_NUMBER;
+			case "add_multiplied_base":
+			case "add_scalar":
+				return AttributeModifier.Operation.ADD_SCALAR;
+			case "add_multiplied_total":
+			case "multiply_scalar_1":
+				return AttributeModifier.Operation.MULTIPLY_SCALAR_1;
+			default:
+				return null;
+		}
+	}
+
+	private static final String[] SLOT_GROUPS = {"any", "mainhand", "offhand", "hand", "feet", "legs", "chest",
+		"head", "armor", "body", "saddle"};
+
+	/**
+	 * The vanilla name of an equipment slot group: any, mainhand, offhand, hand, feet, legs, chest, head, armor, body
+	 * or saddle.
+	 */
+	static String slotGroupName(EquipmentSlotGroup group) {
+		for(String name : SLOT_GROUPS) {
+			if(EquipmentSlotGroup.getByName(name) == group) {
+				return name;
+			}
+		}
+		return String.valueOf(group).toLowerCase(Locale.ROOT);
+	}
+
+	/**
+	 * An equipment slot group by its vanilla name, or the group of one slot by an old slot name (WEAPON, OFF_HAND,
+	 * HELMET ...), in any case.
+	 *
+	 * @return The group, or null if there is none with that name
+	 */
+	static EquipmentSlotGroup slotGroup(String name) {
+		EquipmentSlotGroup group = EquipmentSlotGroup.getByName(name.trim().toLowerCase(Locale.ROOT));
+		if(group != null) {
+			return group;
+		}
+		EquipmentSlot slot = equipmentSlot(name);
+		return slot == null ? null : slot.getGroup();
+	}
+
+	private static Mixed readAttributeModifiers(ItemAttributeModifiers v, Target t) {
+		CArray ret = new CArray(t);
+		for(ItemAttributeModifiers.Entry e : v.modifiers()) {
+			AttributeModifier m = e.modifier();
+			CArray a = CArray.GetAssociativeArray(t);
+			a.set("type", key(e.attribute(), t), t);
+			a.set("id", key(m.getKey(), t), t);
+			a.set("amount", num(m.getAmount(), t), t);
+			a.set("operation", new CString(operationName(m.getOperation()), t), t);
+			a.set("slot", new CString(slotGroupName(e.getGroup()), t), t);
+			CArray display = CArray.GetAssociativeArray(t);
+			AttributeModifierDisplay d = e.display();
+			if(d instanceof AttributeModifierDisplay.OverrideText o) {
+				display.set("type", "override", t);
+				display.set("value", new CString(BukkitText.out(o.text()), t), t);
+			} else if(d instanceof AttributeModifierDisplay.Hidden) {
+				display.set("type", "hidden", t);
+			} else {
+				display.set("type", "default", t);
+			}
+			a.set("display", display, t);
+			ret.push(a, t);
+		}
+		return ret;
+	}
+
+	/**
+	 * [{type, id, amount, operation, slot, display}]. The old field name "attribute" and old operation and slot
+	 * names are taken too. The slot defaults to any, the display to default.
+	 */
+	private static ItemAttributeModifiers writeAttributeModifiers(Mixed v, Target t) {
+		ItemAttributeModifiers.Builder b = ItemAttributeModifiers.itemAttributes();
+		for(Mixed m : list(v, "attribute_modifiers", t)) {
+			CArray a = map(m, "attribute_modifiers", t);
+			String f = pick(a, "type", "attribute");
+			if(f == null) {
+				throw new CREFormatException("Missing field \"type\" in attribute_modifiers", t);
+			}
+			Attribute type = ComponentValues.registryValue(RegistryKey.ATTRIBUTE, a.get(f, t),
+					"attribute_modifiers.type", t);
+			Mixed idValue = get(a, "id", "attribute_modifiers", t);
+			NamespacedKey id = BukkitRegistryKeys.parse(idValue.val());
+			if(id == null) {
+				throw new CREFormatException("Invalid key for attribute_modifiers.id: " + idValue.val(), t);
+			}
+			double amount = ArgumentValidation.getDouble(get(a, "amount", "attribute_modifiers", t), t);
+			Mixed opValue = get(a, "operation", "attribute_modifiers", t);
+			AttributeModifier.Operation op = operation(opValue.val());
+			if(op == null) {
+				throw new CREFormatException("Unknown attribute_modifiers.operation: " + opValue.val(), t);
+			}
+			EquipmentSlotGroup group = EquipmentSlotGroup.ANY;
+			if(has(a, "slot")) {
+				group = slotGroup(a.get("slot", t).val());
+				if(group == null) {
+					throw new CREFormatException("Unknown attribute_modifiers.slot: " + a.get("slot", t).val(), t);
+				}
+			}
+			AttributeModifier modifier = new AttributeModifier(id, amount, op, group);
+			if(has(a, "display")) {
+				b.addModifier(type, modifier, group, writeModifierDisplay(a.get("display", t), t));
+			} else {
+				b.addModifier(type, modifier, group);
+			}
+		}
+		return b.build();
+	}
+
+	/**
+	 * {type: default, hidden or override, value: text}, or a bare type.
+	 */
+	private static AttributeModifierDisplay writeModifierDisplay(Mixed v, Target t) {
+		Mixed type = field(v, "type");
+		switch(type.val().trim().toLowerCase(Locale.ROOT)) {
+			case "default":
+				return AttributeModifierDisplay.reset();
+			case "hidden":
+				return AttributeModifierDisplay.hidden();
+			case "override": {
+				CArray a = map(v, "attribute_modifiers.display", t);
+				return AttributeModifierDisplay.override(BukkitText.in(
+						get(a, "value", "attribute_modifiers.display", t).val()));
+			}
+			default:
+				throw new CREFormatException("Unknown attribute_modifiers.display type: " + type.val(), t);
+		}
+	}
+
+	// fireworks
+
+	/**
+	 * The vanilla name of a firework explosion shape.
+	 */
+	static String fireworkShapeName(FireworkEffect.Type type) {
+		switch(type) {
+			case BALL:
+				return "small_ball";
+			case BALL_LARGE:
+				return "large_ball";
+			default:
+				return type.name().toLowerCase(Locale.ROOT);
+		}
+	}
+
+	/**
+	 * A firework explosion shape by its vanilla name or its Bukkit name (BALL, BALL_LARGE ...), in any case.
+	 *
+	 * @return The shape, or null if there is none with that name
+	 */
+	static FireworkEffect.Type fireworkShape(String name) {
+		switch(name.trim().toLowerCase(Locale.ROOT)) {
+			case "small_ball":
+			case "ball":
+				return FireworkEffect.Type.BALL;
+			case "large_ball":
+			case "ball_large":
+				return FireworkEffect.Type.BALL_LARGE;
+			case "star":
+				return FireworkEffect.Type.STAR;
+			case "creeper":
+				return FireworkEffect.Type.CREEPER;
+			case "burst":
+				return FireworkEffect.Type.BURST;
+			default:
+				return null;
+		}
+	}
+
+	private static CArray colorList(List<Color> colors, Target t) {
+		CArray ret = new CArray(t);
+		for(Color c : colors) {
+			ret.push(ComponentValues.color(c, t), t);
+		}
+		return ret;
+	}
+
+	/**
+	 * A list of colors, or a single color.
+	 */
+	private static List<Color> toColorList(Mixed v, String what, Target t) {
+		List<Color> ret = new ArrayList<>();
+		if(v instanceof CArray a && !a.isAssociative()) {
+			for(Mixed m : a.asList()) {
+				ret.add(ComponentValues.toColor(m, what, t));
+			}
+		} else {
+			ret.add(ComponentValues.toColor(v, what, t));
+		}
+		return ret;
+	}
+
+	static Mixed readFireworkExplosion(FireworkEffect e, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		ret.set("shape", new CString(fireworkShapeName(e.getType()), t), t);
+		ret.set("colors", colorList(e.getColors(), t), t);
+		ret.set("fade_colors", colorList(e.getFadeColors(), t), t);
+		ret.set("has_trail", bool(e.hasTrail()), t);
+		ret.set("has_twinkle", bool(e.hasFlicker()), t);
+		return ret;
+	}
+
+	/**
+	 * {shape, colors, fade_colors, has_trail, has_twinkle}. The old field names type, fade, trail and flicker are
+	 * taken too. The Bukkit API needs a color: white if none is given.
+	 */
+	static FireworkEffect writeFireworkExplosion(Mixed v, String what, Target t) {
+		CArray a = map(v, what, t);
+		FireworkEffect.Builder b = FireworkEffect.builder();
+		String f = pick(a, "shape", "type");
+		FireworkEffect.Type shape = FireworkEffect.Type.BALL;
+		if(f != null) {
+			shape = fireworkShape(a.get(f, t).val());
+			if(shape == null) {
+				throw new CREFormatException("Unknown " + what + "." + f + ": " + a.get(f, t).val(), t);
+			}
+		}
+		b.with(shape);
+		List<Color> colors = has(a, "colors") ? toColorList(a.get("colors", t), what + ".colors", t)
+				: new ArrayList<>();
+		if(colors.isEmpty()) {
+			colors.add(Color.WHITE);
+		}
+		b.withColor(colors);
+		f = pick(a, "fade_colors", "fade");
+		if(f != null) {
+			b.withFade(toColorList(a.get(f, t), what + "." + f, t));
+		}
+		f = pick(a, "has_trail", "trail");
+		if(f != null) {
+			b.trail(getBool(a, f, false, t));
+		}
+		f = pick(a, "has_twinkle", "flicker");
+		if(f != null) {
+			b.flicker(getBool(a, f, false, t));
+		}
+		return b.build();
+	}
+
+	private static Mixed readFireworks(Fireworks v, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		ret.set("flight_duration", integer(v.flightDuration(), t), t);
+		CArray explosions = new CArray(t);
+		for(FireworkEffect e : v.effects()) {
+			explosions.push(readFireworkExplosion(e, t), t);
+		}
+		ret.set("explosions", explosions, t);
+		return ret;
+	}
+
+	/**
+	 * {flight_duration, explosions}. The old field names strength and effects are taken too.
+	 */
+	private static Fireworks writeFireworks(Mixed v, Target t) {
+		CArray a = map(v, "fireworks", t);
+		String f = pick(a, "flight_duration", "strength");
+		int flight = f == null ? 0 : getInt(a, f, 0, t);
+		List<FireworkEffect> effects = new ArrayList<>();
+		f = pick(a, "explosions", "effects");
+		if(f != null) {
+			for(Mixed m : list(a.get(f, t), "fireworks." + f, t)) {
+				effects.add(writeFireworkExplosion(m, "fireworks." + f, t));
+			}
+		}
+		return Fireworks.fireworks(effects, flight);
+	}
+
+	// potions
+
+	private static Mixed readPotionContents(PotionContents v, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		ret.set("potion", key(v.potion(), t), t);
+		ret.set("custom_color", ComponentValues.color(v.customColor(), t), t);
+		CArray effects = new CArray(t);
+		for(PotionEffect e : v.customEffects()) {
+			effects.push(ComponentValues.potionEffect(e, t), t);
+		}
+		ret.set("custom_effects", effects, t);
+		ret.set("custom_name", ComponentValues.str(v.customName(), t), t);
+		return ret;
+	}
+
+	/**
+	 * {potion: key, custom_color: {r, g, b}, custom_effects: [effect], custom_name: string}, or a bare potion key.
+	 */
+	private static PotionContents writePotionContents(Mixed v, Target t) {
+		PotionContents.Builder b = PotionContents.potionContents();
+		if(!(v instanceof CArray)) {
+			return b.potion(ComponentValues.registryValue(RegistryKey.POTION, v, "potion_contents", t)).build();
+		}
+		CArray a = map(v, "potion_contents", t);
+		if(has(a, "potion")) {
+			b.potion(ComponentValues.registryValue(RegistryKey.POTION, a.get("potion", t), "potion_contents.potion",
+					t));
+		}
+		if(has(a, "custom_color")) {
+			b.customColor(ComponentValues.toColor(a.get("custom_color", t), "potion_contents.custom_color", t));
+		}
+		if(has(a, "custom_effects")) {
+			for(Mixed m : list(a.get("custom_effects", t), "potion_contents.custom_effects", t)) {
+				b.addCustomEffect(ComponentValues.toPotionEffect(m, "potion_contents.custom_effects", t));
+			}
+		}
+		if(has(a, "custom_name")) {
+			b.customName(a.get("custom_name", t).val());
+		}
+		return b.build();
+	}
+
+	private static Mixed readStewEffects(SuspiciousStewEffects v, Target t) {
+		CArray ret = new CArray(t);
+		for(SuspiciousEffectEntry e : v.effects()) {
+			CArray a = CArray.GetAssociativeArray(t);
+			a.set("id", ComponentValues.fixedKey(e.effect(), t), t);
+			a.set("duration", integer(e.duration(), t), t);
+			ret.push(a, t);
+		}
+		return ret;
+	}
+
+	/**
+	 * [{id, duration}]. The duration defaults to 160 ticks, like vanilla.
+	 */
+	private static SuspiciousStewEffects writeStewEffects(Mixed v, Target t) {
+		List<SuspiciousEffectEntry> effects = new ArrayList<>();
+		for(Mixed m : list(v, "suspicious_stew_effects", t)) {
+			CArray a = map(m, "suspicious_stew_effects", t);
+			PotionEffectType type = ComponentValues.registryValue(RegistryKey.MOB_EFFECT,
+					get(a, "id", "suspicious_stew_effects", t), "suspicious_stew_effects.id", t);
+			effects.add(SuspiciousEffectEntry.create(type, getInt(a, "duration", 160, t)));
+		}
+		return SuspiciousStewEffects.suspiciousStewEffects(effects);
+	}
+
+	// profile
+
+	/**
+	 * The vanilla name of a skin model: wide or slim.
+	 */
+	static String skinModelName(PlayerTextures.SkinModel model) {
+		return model == PlayerTextures.SkinModel.SLIM ? "slim" : "wide";
+	}
+
+	/**
+	 * A skin model by its vanilla name (wide, slim) or its Bukkit name (CLASSIC, SLIM), in any case.
+	 *
+	 * @return The model, or null if there is none with that name
+	 */
+	static PlayerTextures.SkinModel skinModel(String name) {
+		switch(name.trim().toLowerCase(Locale.ROOT)) {
+			case "wide":
+			case "classic":
+				return PlayerTextures.SkinModel.CLASSIC;
+			case "slim":
+				return PlayerTextures.SkinModel.SLIM;
+			default:
+				return null;
+		}
+	}
+
+	static CArray readProfileProperties(Collection<ProfileProperty> properties, Target t) {
+		CArray ret = new CArray(t);
+		for(ProfileProperty p : properties) {
+			CArray a = CArray.GetAssociativeArray(t);
+			a.set("name", new CString(p.getName(), t), t);
+			a.set("value", new CString(p.getValue(), t), t);
+			a.set("signature", ComponentValues.str(p.getSignature(), t), t);
+			ret.push(a, t);
+		}
+		return ret;
+	}
+
+	static List<ProfileProperty> writeProfileProperties(Mixed v, Target t) {
+		List<ProfileProperty> ret = new ArrayList<>();
+		for(Mixed m : list(v, "profile.properties", t)) {
+			CArray a = map(m, "profile.properties", t);
+			String name = get(a, "name", "profile.properties", t).val();
+			String value = get(a, "value", "profile.properties", t).val();
+			String signature = has(a, "signature") ? a.get("signature", t).val() : null;
+			ret.add(new ProfileProperty(name, value, signature));
+		}
+		return ret;
+	}
+
+	private static Mixed readProfile(ResolvableProfile v, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		ret.set("name", ComponentValues.str(v.name(), t), t);
+		UUID id = v.uuid();
+		ret.set("id", id == null ? CNull.NULL : new CString(id.toString(), t), t);
+		ret.set("properties", readProfileProperties(v.properties(), t), t);
+		ResolvableProfile.SkinPatch skin = v.skinPatch();
+		boolean noSkin = skin == null || skin.isEmpty();
+		ret.set("texture", noSkin ? CNull.NULL : key(skin.body(), t), t);
+		ret.set("cape", noSkin ? CNull.NULL : key(skin.cape(), t), t);
+		ret.set("elytra", noSkin ? CNull.NULL : key(skin.elytra(), t), t);
+		ret.set("model", noSkin || skin.model() == null ? CNull.NULL
+				: new CString(skinModelName(skin.model()), t), t);
+		return ret;
+	}
+
+	/**
+	 * {name, id: uuid, properties: [{name, value, signature}], texture, cape, elytra: asset keys, model: wide or
+	 * slim}, or a bare player name.
+	 */
+	private static ResolvableProfile writeProfile(Mixed v, Target t) {
+		ResolvableProfile.Builder b = ResolvableProfile.resolvableProfile();
+		if(!(v instanceof CArray)) {
+			return b.name(v.val()).build();
+		}
+		CArray a = map(v, "profile", t);
+		if(has(a, "name")) {
+			b.name(a.get("name", t).val());
+		}
+		if(has(a, "id")) {
+			try {
+				b.uuid(UUID.fromString(a.get("id", t).val().trim()));
+			} catch (IllegalArgumentException ex) {
+				throw new CREFormatException("Invalid uuid for profile.id: " + a.get("id", t).val(), t);
+			}
+		}
+		if(has(a, "properties")) {
+			b.addProperties(writeProfileProperties(a.get("properties", t), t));
+		}
+		Key texture = has(a, "texture") ? ComponentValues.toKey(a.get("texture", t), "profile.texture", t) : null;
+		Key cape = has(a, "cape") ? ComponentValues.toKey(a.get("cape", t), "profile.cape", t) : null;
+		Key elytra = has(a, "elytra") ? ComponentValues.toKey(a.get("elytra", t), "profile.elytra", t) : null;
+		PlayerTextures.SkinModel model = null;
+		if(has(a, "model")) {
+			model = skinModel(a.get("model", t).val());
+			if(model == null) {
+				throw new CREFormatException("Unknown profile.model: " + a.get("model", t).val(), t);
+			}
+		}
+		if(texture != null || cape != null || elytra != null || model != null) {
+			PlayerTextures.SkinModel m = model;
+			b.skinPatch(s -> {
+				if(texture != null) {
+					s.body(texture);
+				}
+				if(cape != null) {
+					s.cape(cape);
+				}
+				if(elytra != null) {
+					s.elytra(elytra);
+				}
+				if(m != null) {
+					s.model(m);
+				}
+			});
+		}
+		return b.build();
+	}
+
+	// books
+
+	private static final String[] GENERATIONS = {"ORIGINAL", "COPY_OF_ORIGINAL", "COPY_OF_COPY", "TATTERED"};
+
+	/**
+	 * A book generation: 0 to 3, or the name ORIGINAL, COPY_OF_ORIGINAL, COPY_OF_COPY or TATTERED in any case.
+	 */
+	static int generation(Mixed v, Target t) {
+		String s = v.val().trim();
+		for(int i = 0; i < GENERATIONS.length; i++) {
+			if(GENERATIONS[i].equalsIgnoreCase(s)) {
+				return i;
+			}
+		}
+		int g;
+		try {
+			g = Integer.parseInt(s);
+		} catch (NumberFormatException ex) {
+			throw new CREFormatException("Unknown written_book_content.generation: " + s, t);
+		}
+		if(g < 0 || g >= GENERATIONS.length) {
+			throw new CREFormatException("written_book_content.generation must be 0 to 3, but got " + g, t);
+		}
+		return g;
+	}
+
+	private static Mixed readWrittenBook(WrittenBookContent v, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		ret.set("title", v.title() == null ? CNull.NULL : ComponentValues.str(v.title().raw(), t), t);
+		ret.set("author", ComponentValues.str(v.author(), t), t);
+		ret.set("generation", integer(v.generation(), t), t);
+		CArray pages = new CArray(t);
+		for(Filtered<Component> page : v.pages()) {
+			pages.push(new CString(BukkitText.out(page.raw()), t), t);
+		}
+		ret.set("pages", pages, t);
+		ret.set("resolved", bool(v.resolved()), t);
+		return ret;
+	}
+
+	/**
+	 * {title, author, generation, pages: [text], resolved}. Pages are text like custom_name.
+	 */
+	private static WrittenBookContent writeWrittenBook(Mixed v, Target t) {
+		CArray a = map(v, "written_book_content", t);
+		String title = has(a, "title") ? a.get("title", t).val() : "";
+		String author = has(a, "author") ? a.get("author", t).val() : "";
+		WrittenBookContent.Builder b = WrittenBookContent.writtenBookContent(title, author);
+		if(has(a, "generation")) {
+			b.generation(generation(a.get("generation", t), t));
+		}
+		if(has(a, "resolved")) {
+			b.resolved(getBool(a, "resolved", false, t));
+		}
+		if(has(a, "pages")) {
+			b.addPages(bookPages(a.get("pages", t), t));
+		}
+		return b.build();
+	}
+
+	static List<Component> bookPages(Mixed v, Target t) {
+		List<Component> ret = new ArrayList<>();
+		for(Mixed m : list(v, "written_book_content.pages", t)) {
+			ret.add(m instanceof CNull ? Component.empty() : BukkitText.in(m.val()));
+		}
+		return ret;
+	}
+
+	private static Mixed readWritableBook(WritableBookContent v, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		CArray pages = new CArray(t);
+		for(Filtered<String> page : v.pages()) {
+			pages.push(new CString(page.raw(), t), t);
+		}
+		ret.set("pages", pages, t);
+		return ret;
+	}
+
+	/**
+	 * {pages: [string]}, or a bare list of pages. Pages of a book and quill are plain strings, like vanilla.
+	 */
+	private static WritableBookContent writeWritableBook(Mixed v, Target t) {
+		WritableBookContent.Builder b = WritableBookContent.writeableBookContent();
+		List<String> pages = new ArrayList<>();
+		for(Mixed m : list(field(v, "pages"), "writable_book_content.pages", t)) {
+			pages.add(m instanceof CNull ? "" : m.val());
+		}
+		return b.addPages(pages).build();
+	}
+
+	// lodestone_tracker
+
+	private static Mixed readLodestone(LodestoneTracker v, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		Location loc = v.location();
+		ret.set("target", loc == null ? CNull.NULL
+				: ObjectGenerator.GetGenerator().location(new BukkitMCLocation(loc), false), t);
+		ret.set("tracked", bool(v.tracked()), t);
+		return ret;
+	}
+
+	/**
+	 * {target: location array or null, tracked: boolean}. The old field name lodestone is taken too. tracked
+	 * defaults to true, like vanilla.
+	 */
+	private static LodestoneTracker writeLodestone(Mixed v, Target t) {
+		CArray a = map(v, "lodestone_tracker", t);
+		Location loc = null;
+		if(has(a, "target")) {
+			MCLocation l = ObjectGenerator.GetGenerator().location(a.get("target", t), null, t);
+			loc = (Location) l.getHandle();
+		}
+		String f = pick(a, "tracked", "lodestone");
+		return LodestoneTracker.lodestoneTracker(loc, f == null || getBool(a, f, true, t));
+	}
+
+	// pot_decorations
+
+	private static final String[] POT_SIDES = {"back", "left", "right", "front"};
+
+	/**
+	 * The four sides in vanilla order (back, left, right, front) from a list in that order or an array with those
+	 * keys. Sides left out are null.
+	 */
+	static Mixed[] potSides(Mixed v, Target t) {
+		Mixed[] ret = new Mixed[POT_SIDES.length];
+		if(!(v instanceof CArray a)) {
+			throw new CREFormatException("Expected an array of four item keys for pot_decorations, but got "
+					+ v.val(), t);
+		}
+		if(a.isAssociative()) {
+			for(int i = 0; i < POT_SIDES.length; i++) {
+				ret[i] = has(a, POT_SIDES[i]) ? a.get(POT_SIDES[i], t) : null;
+			}
+			return ret;
+		}
+		if(a.size() > POT_SIDES.length) {
+			throw new CREFormatException("pot_decorations has four sides, but got " + a.size(), t);
+		}
+		for(int i = 0; i < a.size(); i++) {
+			Mixed m = a.get(i, t);
+			ret[i] = m instanceof CNull ? null : m;
+		}
+		return ret;
+	}
+
+	private static Mixed readPotDecorations(PotDecorations v, Target t) {
+		CArray ret = new CArray(t);
+		for(ItemType side : new ItemType[]{v.back(), v.left(), v.right(), v.front()}) {
+			ret.push(side == null ? new CString("minecraft:brick", t) : key(side, t), t);
+		}
+		return ret;
+	}
+
+	private static PotDecorations writePotDecorations(Mixed v, Target t) {
+		Mixed[] sides = potSides(v, t);
+		ItemType[] types = new ItemType[sides.length];
+		for(int i = 0; i < sides.length; i++) {
+			if(sides[i] == null || "minecraft:brick".equals(BukkitRegistryKeys.key(sides[i].val()))) {
+				continue;
+			}
+			types[i] = ComponentValues.registryValue(RegistryKey.ITEM, sides[i], "pot_decorations", t);
+		}
+		return PotDecorations.potDecorations(types[0], types[1], types[2], types[3]);
+	}
+
+	// block_state
+
+	static CArray blockStateArray(Map<String, String> states, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		if(states != null) {
+			for(Map.Entry<String, String> e : new TreeMap<>(states).entrySet()) {
+				ret.set(e.getKey(), new CString(e.getValue(), t), t);
+			}
+		}
+		return ret;
+	}
+
+	/**
+	 * Block state names to values as the state part of a block data string: {@code [facing=north,lit=true]}.
+	 */
+	static String blockStateString(CArray a, Target t) {
+		StringBuilder b = new StringBuilder("[");
+		boolean first = true;
+		for(String key : a.stringKeySet()) {
+			Mixed value = a.get(key, t);
+			if(value instanceof CNull) {
+				continue;
+			}
+			if(!first) {
+				b.append(',');
+			}
+			first = false;
+			b.append(key.trim().toLowerCase(Locale.ROOT)).append('=').append(value.val().trim()
+					.toLowerCase(Locale.ROOT));
+		}
+		return b.append(']').toString();
+	}
+
+	private static Mixed readBlockState(ItemStack is, Target t) {
+		return blockStateArray(new BukkitMCItemStack(is).getItemMeta().getExistingBlockData(), t);
+	}
+
+	/**
+	 * Block state names to values, for the block of the item. Only the given states are stored.
+	 */
+	private static void writeBlockState(ItemStack is, Mixed v, Target t) {
+		CArray a = map(v, "block_state", t);
+		ItemType type = is.getType().asItemType();
+		if(type == null || !type.hasBlockType()) {
+			throw new CREFormatException("block_state needs an item that places a block, but got "
+					+ is.getType().getKey().asString(), t);
+		}
+		BlockData data = type.getBlockType().createBlockData(blockStateString(a, t));
+		ItemMeta meta = is.getItemMeta();
+		((BlockDataMeta) meta).setBlockData(data);
+		is.setItemMeta(meta);
+	}
+
+	// sign_text_front, sign_text_back
+
+	static CArray signMessages(List<Component> lines, Target t) {
+		CArray ret = new CArray(t);
+		for(Component c : lines) {
+			ret.push(new CString(BukkitText.out(c), t), t);
+		}
+		return ret;
+	}
+
+	/**
+	 * Up to four lines of text, filled up with empty lines to four.
+	 */
+	static List<Component> signLines(Mixed v, String what, Target t) {
+		List<Mixed> lines = list(v, what + ".messages", t);
+		if(lines.size() > 4) {
+			throw new CREFormatException(what + ".messages has four lines, but got " + lines.size(), t);
+		}
+		List<Component> ret = new ArrayList<>();
+		for(Mixed m : lines) {
+			ret.add(m instanceof CNull ? Component.empty() : BukkitText.in(m.val()));
+		}
+		while(ret.size() < 4) {
+			ret.add(Component.empty());
+		}
+		return ret;
+	}
+
+	private static Mixed readSignText(SignText v, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		ret.set("messages", signMessages(v.lines(), t), t);
+		DyeColor color = v.color();
+		ret.set("color", new CString(color == null ? "black" : color.name().toLowerCase(Locale.ROOT), t), t);
+		ret.set("has_glowing_text", bool(v.hasGlowingText()), t);
+		return ret;
+	}
+
+	/**
+	 * {messages: [four lines of text], color: dye color, has_glowing_text: boolean}.
+	 */
+	private static SignText writeSignText(Mixed v, String what, Target t) {
+		CArray a = map(v, what, t);
+		SignText.Builder b = SignText.signText();
+		if(has(a, "messages")) {
+			b.lines(signLines(a.get("messages", t), what, t));
+		}
+		if(has(a, "color")) {
+			b.color(ComponentValues.enumValue(DyeColor.class, a.get("color", t), what + ".color", t));
+		}
+		if(has(a, "has_glowing_text")) {
+			b.hasGlowingText(getBool(a, "has_glowing_text", false, t));
+		}
+		return b.build();
 	}
 
 	// ---- (4) ----

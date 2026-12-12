@@ -141,21 +141,21 @@ public class ItemMeta {
 			return new ExampleScript[]{
 				new ExampleScript("Demonstrates generic meta for a tool in your main hand.",
 					"msg(get_itemmeta(null))",
-					"{lore: {Look at my sword, my sword is amazing}, modifiers: null, tags: null, damage: 0,"
+					"{lore: {Look at my sword, my sword is amazing}, tags: null, damage: 0,"
 							+ " unbreakable: false, custom_name: AmazingSword}"),
 				new ExampleScript("Demonstrates a written book (excluding generic meta)",
 					"msg(get_itemmeta(null))",
-					"{author: PseudoKnight, pages: {Once upon a time..., The End.}, title: Short Story,"
-							+ " generation: ORIGINAL}"),
+					"{written_book_content: {author: PseudoKnight, generation: 0, pages: {Once upon a time...,"
+							+ " <bold>The End.}, resolved: true, title: Short Story}}"),
 				new ExampleScript("Demonstrates an EnchantedBook (excluding generic meta)",
 					"msg(get_itemmeta(null))",
 					"{stored_enchantments: {minecraft:flame: 1}}"),
 				new ExampleScript("Demonstrates a custom firework (excluding generic meta)",
 					"msg(get_itemmeta(null))",
-					"{firework: {effects: {{colors: {{b: 240, g: 240, r: 240}, {b: 44, g: 49, r: 179},"
-							+ " {b: 146, g: 49, r: 37}}, fade: {}, flicker: true, trail: false, type: STAR},"
-							+ " {colors: {{b: 255, g: 255, r: 255}}, fade: {{b: 0, g: 0, r: 255}}, flicker: false,"
-							+ " trail: true, type: BURST}}, strength: 2}}")
+					"{fireworks: {explosions: {{colors: {{b: 240, g: 240, r: 240}, {b: 44, g: 49, r: 179}},"
+							+ " fade_colors: {}, has_trail: false, has_twinkle: true, shape: star},"
+							+ " {colors: {{b: 255, g: 255, r: 255}}, fade_colors: {{b: 0, g: 0, r: 255}},"
+							+ " has_trail: true, has_twinkle: false, shape: burst}}, flight_duration: 2}}")
 			};
 		}
 
@@ -223,7 +223,8 @@ public class ItemMeta {
 					+ " none of the given fields are applicable, the item will become default, as this function"
 					+ " overwrites any existing data. See {{function|get_itemmeta}} for available fields."
 					+ " Vanilla component fields (snake_case, e.g. custom_name) are applied after the other fields;"
-					+ " a null vanilla field removes that component. Removed old fields (display, model, enchants ...)"
+					+ " a null vanilla field removes that component. Removed old fields (display, model, enchants,"
+					+ " potions, pages, owner, inventory ...)"
 					+ " throw a FormatException that names the vanilla field to use."
 					+ " If the item does not yet exist, use {{function|set_pinv}} instead.";
 		}
@@ -242,7 +243,8 @@ public class ItemMeta {
 				"set_itemmeta(null, array(custom_name: 'Amazing Sword', lore: array('Look at my sword', 'my sword is amazing')))",
 				"The item in your hands is now amazing, but has no other meta."),
 				new ExampleScript("Demonstrates a written book",
-				"set_itemmeta(null, array(author: 'Writer', pages: array('Once upon a time', 'The end.'), title: 'Epic Story'))",
+				"set_itemmeta(null, array(written_book_content: array(author: 'Writer', title: 'Epic Story',"
+						+ " pages: array('Once upon a time', '<bold>The end.'))))",
 				"This will write a very short story in a book"),
 				new ExampleScript("Demonstrates an EnchantedBook",
 				"set_itemmeta(null, array(stored_enchantments: array(sharpness: 25, 'unbreaking': 3)))",
@@ -250,12 +252,14 @@ public class ItemMeta {
 				new ExampleScript("Demonstrates coloring leather armor",
 				"set_itemmeta(102, array(dyed_color: array(r: 50, b: 150, g: 100)))",
 				"This will make your leather chestplate blue-ish"),
-				new ExampleScript("Demonstrates a player head", "set_itemmeta(103, array(owneruuid: puuid()))",
+				new ExampleScript("Demonstrates a player head",
+				"set_itemmeta(103, array(profile: array(id: puuid(), name: player())))",
 				"This puts your skin on the player head you are wearing"),
 				new ExampleScript("Demonstrates making a custom potion",
-				"set_itemmeta(5, array(custom_name: 'Potion of Frog Leaping', potions: array(speed: array(strength: 4,"
-						+ " seconds: 90, ambient: true, particles: false, icon: true))))",
-				"Turns the potion in slot 5 into a Potion of Leaping V with no potion particles."),
+				"set_itemmeta(5, array(custom_name: 'Potion of Frog Leaping', potion_contents: array("
+						+ "custom_color: array(r: 0, g: 200, b: 50), custom_effects: array(array(id: 'jump_boost',"
+						+ " amplifier: 4, duration: 1800, ambient: true, show_particles: false, show_icon: true)))))",
+				"Turns the potion in slot 5 into a green Potion of Leaping V with no potion particles."),
 				new ExampleScript("Demonstrates hiding a potion effect",
 				"@meta = get_itemmeta(4);"
 						+ "@meta['tooltip_display'] = array(hidden_components: array('minecraft:potion_contents'));"
@@ -265,8 +269,8 @@ public class ItemMeta {
 				"set_itemmeta(0, array(banner_patterns: array(array(pattern: 'skull', color: 'BLACK'))))",
 				"This banner will now have a black skull."),
 				new ExampleScript("Demonstrates making a custom firework",
-				"set_itemmeta(null, array('firework': array('strength': 1, 'effects': array(array("
-				+ "'type': 'CREEPER', colors: array(array('r': 0, 'g': 255, 'b': 0)))))));",
+				"set_itemmeta(null, array(fireworks: array(flight_duration: 1, explosions: array(array("
+				+ "shape: 'creeper', colors: array(array(r: 0, g: 255, b: 0)))))));",
 				"This firework will now store a green creeper face effect.")
 			};
 		}

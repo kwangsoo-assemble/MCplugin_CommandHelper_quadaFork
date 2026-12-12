@@ -3,45 +3,30 @@ package com.laytonsmith.core;
 import com.laytonsmith.PureUtilities.Vector3D;
 import com.laytonsmith.abstraction.MCAttributeModifier;
 import com.laytonsmith.abstraction.MCBlockStateMeta;
-import com.laytonsmith.abstraction.MCBookMeta;
-import com.laytonsmith.abstraction.MCBrewerInventory;
 import com.laytonsmith.abstraction.MCBrewingRecipe;
-import com.laytonsmith.abstraction.MCBundleMeta;
 import com.laytonsmith.abstraction.MCColor;
-import com.laytonsmith.abstraction.MCCompassMeta;
 import com.laytonsmith.abstraction.MCCreatureSpawner;
-import com.laytonsmith.abstraction.MCCrossbowMeta;
 import com.laytonsmith.abstraction.MCFireworkBuilder;
 import com.laytonsmith.abstraction.MCFireworkEffect;
-import com.laytonsmith.abstraction.MCFireworkEffectMeta;
-import com.laytonsmith.abstraction.MCFireworkMeta;
-import com.laytonsmith.abstraction.MCFurnaceInventory;
 import com.laytonsmith.abstraction.MCCookingRecipe;
-import com.laytonsmith.abstraction.MCInventory;
-import com.laytonsmith.abstraction.MCInventoryHolder;
 import com.laytonsmith.abstraction.MCItemFactory;
 import com.laytonsmith.abstraction.MCItemMeta;
 import com.laytonsmith.abstraction.MCItemStack;
 import com.laytonsmith.abstraction.MCKnowledgeBookMeta;
-import com.laytonsmith.abstraction.MCLeatherArmorMeta;
 import com.laytonsmith.abstraction.MCLivingEntity;
 import com.laytonsmith.abstraction.MCLocation;
 import com.laytonsmith.abstraction.MCMapMeta;
 import com.laytonsmith.abstraction.MCMetadataValue;
 import com.laytonsmith.abstraction.MCMusicInstrumentMeta;
 import com.laytonsmith.abstraction.MCNamespacedKey;
-import com.laytonsmith.abstraction.MCOfflinePlayer;
 import com.laytonsmith.abstraction.MCParticleData;
-import com.laytonsmith.abstraction.MCPlayerProfile;
 import com.laytonsmith.abstraction.MCPlugin;
 import com.laytonsmith.abstraction.MCPotionData;
 import com.laytonsmith.abstraction.MCPotionMeta;
-import com.laytonsmith.abstraction.MCProfileProperty;
 import com.laytonsmith.abstraction.MCRecipe;
 import com.laytonsmith.abstraction.MCRecipeChoice;
 import com.laytonsmith.abstraction.MCShapedRecipe;
 import com.laytonsmith.abstraction.MCShapelessRecipe;
-import com.laytonsmith.abstraction.MCSkullMeta;
 import com.laytonsmith.abstraction.MCSmithingRecipe;
 import com.laytonsmith.abstraction.MCStonecuttingRecipe;
 import com.laytonsmith.abstraction.MCSuspiciousStewMeta;
@@ -57,9 +42,7 @@ import com.laytonsmith.abstraction.blocks.MCBrewingStand;
 import com.laytonsmith.abstraction.blocks.MCFurnace;
 import com.laytonsmith.abstraction.blocks.MCMaterial.MCVanillaMaterial;
 import com.laytonsmith.abstraction.blocks.MCSign;
-import com.laytonsmith.abstraction.blocks.MCSignText;
 import com.laytonsmith.abstraction.enums.MCAttribute;
-import com.laytonsmith.abstraction.enums.MCDyeColor;
 import com.laytonsmith.abstraction.enums.MCEnchantment;
 import com.laytonsmith.abstraction.enums.MCEntityType;
 import com.laytonsmith.abstraction.enums.MCEquipmentSlot;
@@ -435,7 +418,9 @@ public class ObjectGenerator {
 	}
 
 	/**
-	 * Old item meta keys that were removed, to the vanilla component key that holds the same data.
+	 * Old item meta keys that were removed, to the vanilla component key that holds the same data. A key that was
+	 * used by several item types points at one of them: see {@link #removedItemMetaKey(String, MCItemMeta,
+	 * MCMaterial)} for the others.
 	 */
 	private static final Map<String, String> REMOVED_ITEM_META_KEYS;
 
@@ -465,6 +450,32 @@ public class ObjectGenerator {
 		m.put("mapid", "map_id");
 		m.put("model", "custom_model_data");
 		m.put("flags", "tooltip_display");
+		// 3.3.5.5: keys that held items, text, effects, profiles, locations or block states
+		m.put("modifiers", "attribute_modifiers");
+		m.put("items", "bundle_contents");
+		m.put("inventory", "container");
+		m.put("projectiles", "charged_projectiles");
+		m.put("firework", "fireworks");
+		m.put("effect", "firework_explosion");
+		m.put("potiontype", "potion_contents");
+		m.put("potions", "potion_contents");
+		m.put("owner", "profile");
+		m.put("owneruuid", "profile");
+		m.put("texture", "profile");
+		m.put("title", "written_book_content");
+		m.put("author", "written_book_content");
+		m.put("generation", "written_book_content");
+		m.put("pages", "written_book_content");
+		m.put("target", "lodestone_tracker");
+		m.put("lodestone", "lodestone_tracker");
+		m.put("sherds", "pot_decorations");
+		m.put("remainder", "use_remainder");
+		m.put("blockdata", "block_state");
+		m.put("signtext", "sign_text_front");
+		m.put("glowing", "sign_text_front");
+		m.put("backtext", "sign_text_back");
+		m.put("backglowing", "sign_text_back");
+		m.put("backcolor", "sign_text_back");
 		REMOVED_ITEM_META_KEYS = Collections.unmodifiableMap(m);
 	}
 
@@ -483,20 +494,45 @@ public class ObjectGenerator {
 	}
 
 	/**
-	 * Throws when the meta array has a removed old key. "color" was only removed for dyeable armor (dyed_color): the
-	 * "color" of potions, maps and signs is still a meta key.
+	 * The vanilla key to use instead of a removed old item meta key on this item type: "potions" of suspicious stew
+	 * is suspicious_stew_effects, "pages" of a book and quill is writable_book_content, "color" of a potion is
+	 * potion_contents and of a sign sign_text_front.
 	 */
-	private static void checkRemovedItemMetaKeys(CArray ma, MCItemMeta meta, Target t) {
-		for(Map.Entry<String, String> e : REMOVED_ITEM_META_KEYS.entrySet()) {
-			String key = e.getKey();
-			if(!ma.containsKey(key)) {
-				continue;
+	private static String removedItemMetaKey(String key, MCItemMeta meta, MCMaterial mat) {
+		switch(key) {
+			case "potions":
+				if(meta instanceof MCSuspiciousStewMeta) {
+					return "suspicious_stew_effects";
+				}
+				break;
+			case "pages":
+				if(mat.getAbstracted() == MCVanillaMaterial.WRITABLE_BOOK) {
+					return "writable_book_content";
+				}
+				break;
+			case "color":
+				if(meta instanceof MCPotionMeta) {
+					return "potion_contents";
+				}
+				if(meta instanceof MCBlockStateMeta) {
+					return "sign_text_front";
+				}
+				break;
+			default:
+				break;
+		}
+		return REMOVED_ITEM_META_KEYS.get(key);
+	}
+
+	/**
+	 * Throws when the meta array has a removed old key, naming the vanilla key to use for this item type.
+	 */
+	private static void checkRemovedItemMetaKeys(CArray ma, MCItemMeta meta, MCMaterial mat, Target t) {
+		for(String key : REMOVED_ITEM_META_KEYS.keySet()) {
+			if(ma.containsKey(key)) {
+				throw new CREFormatException("Item meta key \"" + key + "\" was removed, use \""
+						+ removedItemMetaKey(key, meta, mat) + "\" instead.", t);
 			}
-			if(key.equals("color") && !(meta instanceof MCLeatherArmorMeta)) {
-				continue;
-			}
-			throw new CREFormatException("Item meta key \"" + key + "\" was removed, use \"" + e.getValue()
-					+ "\" instead.", t);
 		}
 	}
 
@@ -522,17 +558,6 @@ public class ObjectGenerator {
 			}
 			ma.set("lore", lore, t);
 
-			List<MCAttributeModifier> modifierList = meta.getAttributeModifiers();
-			if(modifierList == null) {
-				ma.set("modifiers", CNull.NULL, t);
-			} else {
-				CArray modifiers = new CArray(t);
-				for(MCAttributeModifier m : modifierList) {
-					modifiers.push(attributeModifier(m, t), t);
-				}
-				ma.set("modifiers", modifiers, t);
-			}
-
 			if(meta.hasCustomTags()) {
 				ma.set("tags", MCTagType.TAG_CONTAINER.construct(meta.getCustomTags()), t);
 			} else {
@@ -546,24 +571,9 @@ public class ObjectGenerator {
 				} else if(meta.isUnbreakable()) {
 					ma.set("unbreakable", CBoolean.TRUE, t);
 				}
-				if(material.isBlock()) {
-					if(meta.hasBlockData()) {
-						Map<String, String> blockData = meta.getExistingBlockData();
-						if(blockData != null) {
-							ma.set("blockdata", blockData(material, blockData, t), t);
-						} else {
-							ma.set("blockdata", CNull.NULL, t);
-						}
-					} else {
-						ma.set("blockdata", CNull.NULL, t);
-					}
-				}
 				if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_21_3)) {
 					if(meta.isGlider()) {
 						ma.set("glider", CBoolean.TRUE, t);
-					}
-					if(meta.hasUseRemainder()) {
-						ma.set("remainder", item(meta.getUseRemainder(), t), t);
 					}
 				}
 
@@ -572,16 +582,12 @@ public class ObjectGenerator {
 					// Damageable items only
 					ma.set("damage", new CInt(meta.getDamage(), t), t);
 					ma.set("unbreakable", CBoolean.get(meta.isUnbreakable()), t);
-				} else if(material.isBlock()) {
-					if(meta.hasBlockData()) {
-						ma.set("blockdata", blockData(meta.getBlockData(material), t), t);
-					} else {
-						ma.set("blockdata", CNull.NULL, t);
-					}
 				}
 			}
 
-			// Specific ItemMeta
+			// Specific ItemMeta. Items, text, effects, profiles, sherds and block states inside an item are vanilla
+			// component keys (container, sign_text_front, potion_contents, profile, pot_decorations, block_state ...):
+			// only block entity data without a component is read here.
 			if(meta instanceof MCBlockStateMeta) {
 				MCBlockState bs = ((MCBlockStateMeta) meta).getBlockState(true);
 				// shields: base_color and banner_patterns are vanilla component keys
@@ -604,239 +610,22 @@ public class ObjectGenerator {
 					MCBrewingStand brewStand = (MCBrewingStand) bs;
 					ma.set("brewtime", new CInt(brewStand.getBrewingTime(), t), t);
 					ma.set("fuel", new CInt(brewStand.getFuelLevel(), t), t);
-					MCBrewerInventory inv = brewStand.getInventory();
-					CArray invData = CArray.GetAssociativeArray(t);
-					if(inv.getFuel().getAmount() != 0) {
-						invData.set("fuel", ObjectGenerator.GetGenerator().item(inv.getFuel(), t), t);
-					}
-					if(inv.getIngredient().getAmount() != 0) {
-						invData.set("ingredient", ObjectGenerator.GetGenerator().item(inv.getIngredient(), t), t);
-					}
-					if(inv.getLeftBottle().getAmount() != 0) {
-						invData.set("leftbottle", ObjectGenerator.GetGenerator().item(inv.getLeftBottle(), t), t);
-					}
-					if(inv.getMiddleBottle().getAmount() != 0) {
-						invData.set("middlebottle", ObjectGenerator.GetGenerator().item(inv.getMiddleBottle(), t), t);
-					}
-					if(inv.getRightBottle().getAmount() != 0) {
-						invData.set("rightbottle", ObjectGenerator.GetGenerator().item(inv.getRightBottle(), t), t);
-					}
-					ma.set("inventory", invData, t);
 				} else if(bs instanceof MCFurnace) {
 					MCFurnace furnace = (MCFurnace) bs;
 					ma.set("burntime", new CInt(furnace.getBurnTime(), t), t);
 					ma.set("cooktime", new CInt(furnace.getCookTime(), t), t);
-					MCFurnaceInventory inv = furnace.getInventory();
-					CArray invData = CArray.GetAssociativeArray(t);
-					if(inv.getResult().getAmount() != 0) {
-						invData.set("result", ObjectGenerator.GetGenerator().item(inv.getResult(), t), t);
-					}
-					if(inv.getFuel().getAmount() != 0) {
-						invData.set("fuel", ObjectGenerator.GetGenerator().item(inv.getFuel(), t), t);
-					}
-					if(inv.getSmelting().getAmount() != 0) {
-						invData.set("smelting", ObjectGenerator.GetGenerator().item(inv.getSmelting(), t), t);
-					}
-					ma.set("inventory", invData, t);
 				} else if(bs instanceof MCDecoratedPot decoratedPot) {
-					CArray sherds = CArray.GetAssociativeArray(t);
-					Map<MCDecoratedPot.Side, MCMaterial> potSherds = decoratedPot.getSherds();
-					for(Map.Entry<MCDecoratedPot.Side, MCMaterial> side : potSherds.entrySet()) {
-						sherds.set(side.getKey().name().toLowerCase(), side.getValue().name());
-					}
-					ma.set("sherds", sherds, t);
 					if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_20_4)) {
 						ma.set("item", item(decoratedPot.getItemStack(), t), t);
 					}
-				} else if(bs instanceof MCInventoryHolder) {
-					// Finally, handle InventoryHolders with inventory slots that do not have a special meaning.
-					MCInventory inv = ((MCInventoryHolder) bs).getInventory();
-					CArray box = CArray.GetAssociativeArray(t);
-					for(int i = 0; i < inv.getSize(); i++) {
-						Construct item = ObjectGenerator.GetGenerator().item(inv.getItem(i), t);
-						if(!(item instanceof CNull)) {
-							box.set(i, item, t);
-						}
-					}
-					ma.set("inventory", box, t);
 				} else if(bs instanceof MCSign sign) {
 					ma.set("waxed", CBoolean.get(sign.isWaxed()), t);
-					CArray lines = new CArray(t);
-					for(String line : sign.getLines()) {
-						lines.push(new CString(line, t), t);
-					}
-					ma.set("signtext", lines, t);
-					ma.set("glowing", CBoolean.get(sign.isGlowingText()), t);
-					MCDyeColor color = sign.getDyeColor();
-					if(color == null) {
-						ma.set("color", CNull.NULL, t);
-					} else {
-						ma.set("color", color.name(), t);
-					}
-					MCSignText backText = sign.getBackText();
-					if(backText != null) {
-						CArray back = new CArray(t);
-						for(String line : backText.getLines()) {
-							back.push(new CString(line, t), t);
-						}
-						ma.set("backtext", back, t);
-						ma.set("backglowing", CBoolean.get(backText.isGlowingText()), t);
-						MCDyeColor backColor = backText.getDyeColor();
-						if(backColor == null) {
-							ma.set("backcolor", CNull.NULL, t);
-						} else {
-							ma.set("backcolor", backColor.name(), t);
-						}
-					}
 				} else if(bs instanceof MCCommandBlock cmdBlock) {
 					ma.set("command", cmdBlock.getCommand());
 					ma.set("customname", cmdBlock.getName());
 				} else if(bs instanceof MCBeehive beehive) {
 					ma.set("beecount", new CInt(beehive.getEntityCount(), t), t);
 				}
-			} else if(meta instanceof MCFireworkEffectMeta) {
-				MCFireworkEffectMeta mcfem = (MCFireworkEffectMeta) meta;
-				MCFireworkEffect effect = mcfem.getEffect();
-				if(effect == null) {
-					ma.set("effect", CNull.NULL, t);
-				} else {
-					ma.set("effect", fireworkEffect(effect, t), t);
-				}
-			} else if(meta instanceof MCFireworkMeta) {
-				MCFireworkMeta mcfm = (MCFireworkMeta) meta;
-				CArray firework = CArray.GetAssociativeArray(t);
-				firework.set("strength", new CInt(mcfm.getStrength(), t), t);
-				CArray fe = new CArray(t);
-				for(MCFireworkEffect effect : mcfm.getEffects()) {
-					fe.push(fireworkEffect(effect, t), t);
-				}
-				firework.set("effects", fe, t);
-				ma.set("firework", firework, t);
-			} else if(meta instanceof MCBookMeta bookMeta) {
-				if(material.getAbstracted() == MCVanillaMaterial.WRITTEN_BOOK) {
-					Construct title;
-					Construct author;
-					if(bookMeta.hasTitle()) {
-						title = new CString(bookMeta.getTitle(), t);
-					} else {
-						title = CNull.NULL;
-					}
-					if(bookMeta.hasAuthor()) {
-						author = new CString(bookMeta.getAuthor(), t);
-					} else {
-						author = CNull.NULL;
-					}
-					ma.set("title", title, t);
-					ma.set("author", author, t);
-					ma.set("generation", bookMeta.getGeneration().name(), t);
-				}
-				Construct pages;
-				if(bookMeta.hasPages()) {
-					pages = new CArray(t);
-					for(String p : bookMeta.getPages()) {
-						((CArray) pages).push(new CString(p, t), t);
-					}
-				} else {
-					pages = CNull.NULL;
-				}
-				ma.set("pages", pages, t);
-			} else if(meta instanceof MCSkullMeta) {
-				MCPlayerProfile profile = ((MCSkullMeta) meta).getProfile();
-				// If a profile doesn't exist, it either doesn't have one (plain head) or it's not supported by server.
-				// Either way we fall back to old behavior.
-				if(profile != null) {
-					if(profile.getName() != null) {
-						ma.set("owner", new CString(profile.getName(), t), t);
-					} else {
-						ma.set("owner", CNull.NULL, t);
-					}
-					if(profile.getId() != null) {
-						ma.set("owneruuid", new CString(profile.getId().toString(), t), t);
-					} else {
-						ma.set("owneruuid", CNull.NULL, t);
-					}
-					MCProfileProperty texture = profile.getProperty("textures");
-					if(texture != null) {
-						ma.set("texture", new CString(texture.getValue(), t), t);
-					} else {
-						ma.set("texture", CNull.NULL, t);
-					}
-				} else {
-					if(((MCSkullMeta) meta).hasOwner()) {
-						ma.set("owner", new CString(((MCSkullMeta) meta).getOwner(), t), t);
-						MCOfflinePlayer ofp = ((MCSkullMeta) meta).getOwningPlayer();
-						if(ofp != null) {
-							ma.set("owneruuid", new CString(ofp.getUniqueID().toString(), t), t);
-						} else {
-							ma.set("owneruuid", CNull.NULL, t);
-						}
-					} else {
-						ma.set("owner", CNull.NULL, t);
-						ma.set("owneruuid", CNull.NULL, t);
-					}
-				}
-			} else if(meta instanceof MCPotionMeta) {
-				MCPotionMeta potionmeta = (MCPotionMeta) meta;
-				CArray effects = potions(potionmeta.getCustomEffects(), t);
-				ma.set("potions", effects, t);
-				if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_20_6)) {
-					MCPotionType potionType = potionmeta.getBasePotionType();
-					if(potionType == null) {
-						ma.set("potiontype", CNull.NULL, t);
-					} else {
-						ma.set("potiontype", potionType.name());
-					}
-				} else {
-					MCPotionData potiondata = potionmeta.getBasePotionData();
-					if(potiondata != null) {
-						ma.set("base", potionData(potiondata, t), t);
-					}
-				}
-				if(potionmeta.hasColor()) {
-					ma.set("color", color(potionmeta.getColor(), t), t);
-				} else {
-					ma.set("color", CNull.NULL, t);
-				}
-			} else if(meta instanceof MCSuspiciousStewMeta susstew) {
-				CArray effects = potions(susstew.getCustomEffects(), t);
-				ma.set("potions", effects, t);
-			} else if(meta instanceof MCMapMeta) {
-				MCMapMeta mm = ((MCMapMeta) meta);
-				if(Static.getServer().getMinecraftVersion().lt(MCVersion.MC26_3)) {
-					MCColor mapcolor = mm.getColor();
-					if(mapcolor == null) {
-						ma.set("color", CNull.NULL, t);
-					} else {
-						ma.set("color", color(mapcolor, t), t);
-					}
-				}
-			} else if(meta instanceof MCCrossbowMeta) {
-				MCCrossbowMeta cbm = (MCCrossbowMeta) meta;
-				if(cbm.hasChargedProjectiles()) {
-					CArray projectiles = new CArray(t);
-					for(MCItemStack projectile : cbm.getChargedProjectiles()) {
-						projectiles.push(item(projectile, t), t);
-					}
-					ma.set("projectiles", projectiles, t);
-				} else {
-					ma.set("projectiles", CNull.NULL, t);
-				}
-			} else if(meta instanceof MCCompassMeta) {
-				MCCompassMeta cm = (MCCompassMeta) meta;
-				if(cm.getTargetLocation() == null) {
-					ma.set("target", CNull.NULL, t);
-				} else {
-					ma.set("target", location(cm.getTargetLocation(), false), t);
-				}
-				ma.set("lodestone", CBoolean.get(cm.isLodestoneTracked()), t);
-			} else if(meta instanceof MCBundleMeta) {
-				MCBundleMeta bm = (MCBundleMeta) meta;
-				List<MCItemStack> items = bm.getItems();
-				CArray arrayItems = new CArray(t);
-				for(MCItemStack item : items) {
-					arrayItems.push(ObjectGenerator.GetGenerator().item(item, t), t);
-				}
-				ma.set("items", arrayItems, t);
 			} else if(meta instanceof MCMusicInstrumentMeta) {
 				String instrumentKey = ((MCMusicInstrumentMeta) meta).getInstrument();
 				if(instrumentKey == null) {
@@ -855,7 +644,6 @@ public class ObjectGenerator {
 					ma.set("recipes", CNull.NULL, t);
 				}
 			}
-
 			// vanilla data components by their vanilla name (no meta key above has a vanilla component name)
 			CArray vanilla = is.getVanillaComponents(t);
 			for(String key : vanilla.stringKeySet()) {
@@ -890,7 +678,7 @@ public class ObjectGenerator {
 			if(!ma.isAssociative()) {
 				return meta;
 			}
-			checkRemovedItemMetaKeys(ma, meta, t);
+			checkRemovedItemMetaKeys(ma, meta, mat, t);
 			try {
 				if(ma.containsKey("lore")) {
 					Mixed li = ma.get("lore", t);
@@ -911,25 +699,6 @@ public class ObjectGenerator {
 						throw new CREFormatException("Lore was expected to be an array or a string.", t);
 					}
 				}
-				if(ma.containsKey("modifiers")) {
-					Mixed modifiers = ma.get("modifiers", t);
-					if(modifiers instanceof CNull) {
-						// no modifiers
-					} else if(modifiers.isInstanceOf(CArray.TYPE)) {
-						CArray modifierArray = (CArray) modifiers;
-						if(modifierArray.isAssociative()) {
-							throw new CREFormatException("Array of attribute modifiers cannot be associative.", t);
-						}
-						List<MCAttributeModifier> modifierList = new ArrayList<>();
-						for(String key : modifierArray.stringKeySet()) {
-							modifierList.add(attributeModifier(ArgumentValidation.getArray(modifierArray.get(key, t), t), t));
-						}
-						meta.setAttributeModifiers(modifierList);
-					} else {
-						throw new CREFormatException("Attribute modifiers were expected to be an array.", t);
-					}
-				}
-
 				if(ma.containsKey("tags")) {
 					Mixed tagArray = ma.get("tags", t);
 					if(tagArray instanceof CNull) {
@@ -948,14 +717,6 @@ public class ObjectGenerator {
 							meta.setGlider(ArgumentValidation.getBooleanObject(glider, t));
 						}
 					}
-					if(ma.containsKey("remainder")) {
-						Mixed remainder = ma.get("remainder", t);
-						if(remainder instanceof CNull) {
-							// not yet supported
-						} else {
-							meta.setUseRemainder(item(remainder, t));
-						}
-					}
 				}
 				if(ma.containsKey("damage")) {
 					Mixed damage = ma.get("damage", t);
@@ -968,14 +729,9 @@ public class ObjectGenerator {
 				if(ma.containsKey("unbreakable")) {
 					meta.setUnbreakable(ArgumentValidation.getBooleanish(ma.get("unbreakable", t), t));
 				}
-				if(ma.containsKey("blockdata")) {
-					Mixed mBlockData = ma.get("blockdata", t);
-					if(mBlockData instanceof CArray) {
-						meta.setBlockData(blockData((CArray) mBlockData, mat, t));
-					}
-				}
 
-				// Specific ItemMeta
+				// Specific ItemMeta. Only block entity data without a vanilla component: the vanilla component keys
+				// (container, sign_text_front, pot_decorations ...) are applied after this meta.
 				if(meta instanceof MCBlockStateMeta) {
 					MCBlockStateMeta bsm = (MCBlockStateMeta) meta;
 					MCBlockState bs = bsm.getBlockState();
@@ -1025,25 +781,6 @@ public class ObjectGenerator {
 						if(ma.containsKey("fuel")) {
 							brewStand.setFuelLevel(ArgumentValidation.getInt32(ma.get("fuel", t), t));
 						}
-						if(ma.containsKey("inventory")) {
-							CArray invData = ArgumentValidation.getArray(ma.get("inventory", t), t);
-							MCBrewerInventory inv = brewStand.getInventory();
-							if(invData.containsKey("fuel")) {
-								inv.setFuel(ObjectGenerator.GetGenerator().item(invData.get("fuel", t), t));
-							}
-							if(invData.containsKey("ingredient")) {
-								inv.setIngredient(ObjectGenerator.GetGenerator().item(invData.get("ingredient", t), t));
-							}
-							if(invData.containsKey("leftbottle")) {
-								inv.setLeftBottle(ObjectGenerator.GetGenerator().item(invData.get("leftbottle", t), t));
-							}
-							if(invData.containsKey("middlebottle")) {
-								inv.setMiddleBottle(ObjectGenerator.GetGenerator().item(invData.get("middlebottle", t), t));
-							}
-							if(invData.containsKey("rightbottle")) {
-								inv.setRightBottle(ObjectGenerator.GetGenerator().item(invData.get("rightbottle", t), t));
-							}
-						}
 						bsm.setBlockState(bs);
 					} else if(bs instanceof MCFurnace) {
 						MCFurnace furnace = (MCFurnace) bs;
@@ -1053,116 +790,17 @@ public class ObjectGenerator {
 						if(ma.containsKey("cooktime")) {
 							furnace.setCookTime(ArgumentValidation.getInt16(ma.get("cooktime", t), t));
 						}
-						if(ma.containsKey("inventory")) {
-							CArray invData = ArgumentValidation.getArray(ma.get("inventory", t), t);
-							MCFurnaceInventory inv = furnace.getInventory();
-							if(invData.containsKey("result")) {
-								inv.setResult(ObjectGenerator.GetGenerator().item(invData.get("result", t), t));
-							}
-							if(invData.containsKey("fuel")) {
-								inv.setFuel(ObjectGenerator.GetGenerator().item(invData.get("fuel", t), t));
-							}
-							if(invData.containsKey("smelting")) {
-								inv.setSmelting(ObjectGenerator.GetGenerator().item(invData.get("smelting", t), t));
-							}
-						}
 						bsm.setBlockState(bs);
 					} else if(bs instanceof MCDecoratedPot decoratedPot) {
-						if(ma.containsKey("sherds")) {
-							Mixed sherds = ma.get("sherds", t);
-							if(sherds.isInstanceOf(CArray.TYPE)) {
-								CArray sherdArray = (CArray) sherds;
-								if(!sherdArray.isAssociative()) {
-									throw new CREFormatException("Expected associative array for decorated pot meta.", t);
-								}
-								for(String key : sherdArray.stringKeySet()) {
-									decoratedPot.setSherd(MCDecoratedPot.Side.valueOf(key.toUpperCase()),
-											MCMaterial.valueOf(sherdArray.get(key, t).val()));
-								}
-							} else {
-								throw new CREFormatException("Expected associative array for decorated pot meta.", t);
-							}
-						}
 						if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_20_4)) {
 							if(ma.containsKey("item")) {
 								decoratedPot.setItemStack(item(ma.get("item", t), t));
 							}
 						}
 						bsm.setBlockState(bs);
-					} else if(bs instanceof MCInventoryHolder) {
-						// Finally, handle InventoryHolders with inventory slots that do not have a special meaning.
-						if(ma.containsKey("inventory")) {
-							MCInventory inv = ((MCInventoryHolder) bs).getInventory();
-							Mixed cInvRaw = ma.get("inventory", t);
-							if(cInvRaw.isInstanceOf(CArray.TYPE)) {
-								CArray cinv = (CArray) cInvRaw;
-								for(String key : cinv.stringKeySet()) {
-									try {
-										int index = Integer.parseInt(key);
-										if(index < 0 || index >= inv.getSize()) {
-											ConfigRuntimeException.DoWarning("Out of range value (" + index + ") found"
-													+ " in " + bs.getClass().getSimpleName().replaceFirst("MC", "")
-													+ " inventory array, so ignoring.");
-										}
-										inv.setItem(index, ObjectGenerator.GetGenerator().item(cinv.get(key, t), t));
-									} catch (NumberFormatException ex) {
-										ConfigRuntimeException.DoWarning("Expecting integer value for key in "
-												+ bs.getClass().getSimpleName().replaceFirst("MC", "")
-												+ " inventory array, but \"" + key + "\" was found. Ignoring.");
-									}
-								}
-								bsm.setBlockState(bs);
-							} else if(!(cInvRaw instanceof CNull)) {
-								throw new CREFormatException(bs.getClass().getSimpleName().replaceFirst("MC", "")
-										+ " inventory expected to be an array or null.", t);
-							}
-						}
 					} else if(bs instanceof MCSign sign) {
 						if(ma.containsKey("waxed")) {
 							sign.setWaxed(ArgumentValidation.getBooleanObject(ma.get("waxed", t), t));
-						}
-						if(ma.containsKey("signtext")) {
-							Mixed possibleLines = ma.get("signtext", t);
-							if(possibleLines.isInstanceOf(CArray.TYPE)) {
-								CArray lines = (CArray) possibleLines;
-								for(int i = 0; i < lines.size(); i++) {
-									sign.setLine(i, lines.get(i, t).val());
-								}
-							} else {
-								throw new CREFormatException("Expected array for sign text", t);
-							}
-						}
-						if(ma.containsKey("glowing")) {
-							sign.setGlowingText(ArgumentValidation.getBooleanObject(ma.get("glowing", t), t));
-						}
-						if(ma.containsKey("color")) {
-							Mixed dye = ma.get("color", t);
-							if(!(dye instanceof CNull)) {
-								sign.setDyeColor(MCDyeColor.valueOf(dye.val()));
-							}
-						}
-						MCSignText backText = sign.getBackText();
-						if(backText != null) {
-							if(ma.containsKey("backtext")) {
-								Mixed possibleLines = ma.get("backtext", t);
-								if(possibleLines.isInstanceOf(CArray.TYPE)) {
-									CArray lines = (CArray) possibleLines;
-									for(int i = 0; i < lines.size(); i++) {
-										backText.setLine(i, lines.get(i, t).val());
-									}
-								} else {
-									throw new CREFormatException("Expected array for sign back text", t);
-								}
-							}
-							if(ma.containsKey("backglowing")) {
-								backText.setGlowingText(ArgumentValidation.getBooleanObject(ma.get("backglowing", t), t));
-							}
-							if(ma.containsKey("backcolor")) {
-								Mixed dye = ma.get("backcolor", t);
-								if(!(dye instanceof CNull)) {
-									backText.setDyeColor(MCDyeColor.valueOf(dye.val()));
-								}
-							}
 						}
 						bsm.setBlockState(bs);
 					} else if(bs instanceof MCCommandBlock cmdBlock) {
@@ -1180,214 +818,6 @@ public class ObjectGenerator {
 							beehive.addBees(beeCount);
 						}
 						bsm.setBlockState(bs);
-					}
-				} else if(meta instanceof MCFireworkEffectMeta) {
-					MCFireworkEffectMeta femeta = (MCFireworkEffectMeta) meta;
-					if(ma.containsKey("effect")) {
-						Mixed cfem = ma.get("effect", t);
-						if(cfem.isInstanceOf(CArray.TYPE)) {
-							femeta.setEffect(fireworkEffect((CArray) cfem, t));
-						} else if(!(cfem instanceof CNull)) {
-							throw new CREFormatException("FireworkCharge effect was expected to be an array or null.", t);
-						}
-					}
-				} else if(meta instanceof MCFireworkMeta) {
-					MCFireworkMeta fmeta = (MCFireworkMeta) meta;
-					if(ma.containsKey("firework")) {
-						Mixed construct = ma.get("firework", t);
-						if(construct.isInstanceOf(CArray.TYPE)) {
-							CArray firework = (CArray) construct;
-							if(firework.containsKey("strength")) {
-								fmeta.setStrength(ArgumentValidation.getInt32(firework.get("strength", t), t));
-							}
-							if(firework.containsKey("effects")) {
-								// New style (supports multiple effects)
-								Mixed effects = firework.get("effects", t);
-								if(effects.isInstanceOf(CArray.TYPE)) {
-									for(Mixed effect : ((CArray) effects).asList()) {
-										if(effect.isInstanceOf(CArray.TYPE)) {
-											fmeta.addEffect(fireworkEffect((CArray) effect, t));
-										} else {
-											throw new CREFormatException("Firework effect was expected to be an array.", t);
-										}
-									}
-								} else {
-									throw new CREFormatException("Firework effects was expected to be an array.", t);
-								}
-							} else {
-								// Old style (supports only one effect)
-								fmeta.addEffect(fireworkEffect(firework, t));
-							}
-						} else {
-							throw new CREFormatException("Firework was expected to be an array.", t);
-						}
-					}
-				} else if(meta instanceof MCBookMeta bookMeta) {
-					if(mat.getAbstracted() == MCVanillaMaterial.WRITTEN_BOOK) {
-						// written books must have a title and author
-						bookMeta.setTitle("");
-						bookMeta.setAuthor("");
-						if(ma.containsKey("title")) {
-							Mixed title = ma.get("title", t);
-							if(!(title instanceof CNull)) {
-								bookMeta.setTitle(title.val());
-							}
-						}
-						if(ma.containsKey("author")) {
-							Mixed author = ma.get("author", t);
-							if(!(author instanceof CNull)) {
-								bookMeta.setAuthor(author.val());
-							}
-						}
-						if(ma.containsKey("generation")) {
-							Mixed generation = ma.get("generation", t);
-							bookMeta.setGeneration(MCBookMeta.Generation.valueOf(generation.val()));
-						}
-					}
-					if(ma.containsKey("pages")) {
-						Mixed pages = ma.get("pages", t);
-						if(pages instanceof CNull) {
-							//nothing
-						} else if(pages.isInstanceOf(CArray.TYPE)) {
-							CArray pa = (CArray) pages;
-							List<String> pl = new ArrayList<>();
-							for(int j = 0; j < pa.size(); j++) {
-								pl.add(pa.get(j, t).val());
-							}
-							bookMeta.setPages(pl);
-						} else {
-							throw new CREFormatException("Pages field was expected to be an array.", t);
-						}
-					}
-				} else if(meta instanceof MCSkullMeta) {
-					String name = null;
-					UUID id = null;
-					if(ma.containsKey("owner")) {
-						name = Construct.nval(ma.get("owner", t));
-					}
-					if(ma.containsKey("owneruuid")) {
-						Mixed uuid = ma.get("owneruuid", t);
-						if(uuid instanceof CString) {
-							id = Static.GetUUID(uuid, t);
-						}
-					}
-					if(name != null && !name.isEmpty() || id != null) {
-						MCPlayerProfile profile = Static.getServer().getPlayerProfile(id, name);
-						if(profile != null) {
-							if(ma.containsKey("texture")) {
-								Mixed texture = ma.get("texture", t);
-								if(texture instanceof CString) {
-									profile.setProperty(new MCProfileProperty("textures", texture.val(), null));
-								}
-							}
-							((MCSkullMeta) meta).setProfile(profile);
-						} else {
-							// No profile, but we might still be able to set the owner.
-							MCOfflinePlayer ofp = null;
-							if(id != null) {
-								ofp = Static.getServer().getOfflinePlayer(id);
-							}
-							if(ofp != null) {
-								((MCSkullMeta) meta).setOwningPlayer(ofp);
-							} else if(name != null && !name.isEmpty()) {
-								// No offline player found by UUID, but we can fallback to owner by name.
-								((MCSkullMeta) meta).setOwner(name);
-							}
-						}
-					}
-				} else if(meta instanceof MCPotionMeta) {
-					if(ma.containsKey("potions")) {
-						Mixed effects = ma.get("potions", t);
-						if(effects.isInstanceOf(CArray.TYPE)) {
-							for(MCLivingEntity.MCEffect e : potions((CArray) effects, t)) {
-								((MCPotionMeta) meta).addCustomEffect(e.getPotionEffectType(), e.getStrength(),
-										e.getTicksRemaining(), e.isAmbient(), e.hasParticles(), e.showIcon(), true, t);
-							}
-						} else {
-							throw new CREFormatException("Effects was expected to be an array of potion arrays.", t);
-						}
-					}
-					if(ma.containsKey("potiontype") && Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_20_2)) {
-						Mixed potiontype = ma.get("potiontype", t);
-						if(!(potiontype instanceof CNull)) {
-							((MCPotionMeta) meta).setBasePotionType(MCPotionType.valueOf(potiontype.val()));
-						}
-					} else if(ma.containsKey("base")) {
-						Mixed potiondata = ma.get("base", t);
-						if(potiondata.isInstanceOf(CArray.TYPE)) {
-							if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_20_6)) {
-								((MCPotionMeta) meta).setBasePotionType(legacyPotionData((CArray) potiondata, t));
-							} else {
-								((MCPotionMeta) meta).setBasePotionData(potionData((CArray) potiondata, t));
-							}
-						}
-					}
-					if(ma.containsKey("color")) {
-						Mixed color = ma.get("color", t);
-						if(color.isInstanceOf(CArray.TYPE)) {
-							((MCPotionMeta) meta).setColor(color((CArray) color, t));
-						} else if(color.isInstanceOf(CString.TYPE)) {
-							((MCPotionMeta) meta).setColor(StaticLayer.GetConvertor().GetColor(color.val(), t));
-						}
-					}
-				} else if(meta instanceof MCSuspiciousStewMeta) {
-					if(ma.containsKey("potions")) {
-						Mixed effects = ma.get("potions", t);
-						if(effects.isInstanceOf(CArray.TYPE)) {
-							for(MCLivingEntity.MCEffect e : potions((CArray) effects, t)) {
-								((MCSuspiciousStewMeta) meta).addCustomEffect(e.getPotionEffectType(), e.getStrength(),
-										e.getTicksRemaining(), e.isAmbient(), e.hasParticles(), e.showIcon(), true, t);
-							}
-						} else {
-							throw new CREFormatException("Expected an array of potion arrays.", t);
-						}
-					}
-				} else if(meta instanceof MCMapMeta) {
-					if(ma.containsKey("color")) {
-						Mixed ci = ma.get("color", t);
-						if(ci.isInstanceOf(CArray.TYPE)) {
-							((MCMapMeta) meta).setColor(color((CArray) ci, t));
-						} else if(!(ci instanceof CNull)) {
-							throw new CREFormatException("Color was expected to be an array.", t);
-						}
-					}
-				} else if(meta instanceof MCCrossbowMeta) {
-					if(ma.containsKey("projectiles")) {
-						Mixed value = ma.get("projectiles", t);
-						if(!(value instanceof CNull)) {
-							List<MCItemStack> projectiles = new ArrayList<>();
-							for(Mixed m : ArgumentValidation.getArray(value, t).asList()) {
-								projectiles.add(item(m, t));
-							}
-							((MCCrossbowMeta) meta).setChargedProjectiles(projectiles);
-						}
-					}
-				} else if(meta instanceof MCCompassMeta) {
-					if(ma.containsKey("target")) {
-						Mixed loc = ma.get("target", t);
-						if(!(loc instanceof CNull)) {
-							((MCCompassMeta) meta).setTargetLocation(location(loc, null, t));
-						}
-					}
-					if(ma.containsKey("lodestone")) {
-						((MCCompassMeta) meta).setLodestoneTracked(
-								ArgumentValidation.getBooleanObject(ma.get("lodestone", t), t));
-					}
-				} else if(meta instanceof MCBundleMeta) {
-					if(ma.containsKey("items")) {
-						Mixed value = ma.get("items", t);
-						if(value instanceof CArray) {
-							MCBundleMeta bm = (MCBundleMeta) meta;
-							CArray items = (CArray) value;
-							for(String key : items.stringKeySet()) {
-								Mixed entry = items.get(key, t);
-								if(!(entry instanceof CNull)) {
-									bm.addItem(ObjectGenerator.GetGenerator().item(entry, t));
-								}
-							}
-						} else if(!(value instanceof CNull)) {
-							throw new CREFormatException("Items was expected to be an array or null.", t);
-						}
 					}
 				} else if(meta instanceof MCMusicInstrumentMeta) {
 					if(ma.containsKey("instrument")) {

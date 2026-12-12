@@ -30,10 +30,27 @@ public final class ItemComponentCodec<T> {
 		T write(Mixed value, Target t);
 	}
 
+	/**
+	 * Reads a component through the item itself, for a component whose value the Paper API cannot read.
+	 */
+	public interface StackReader {
+		Mixed read(ItemStack is, Target t);
+	}
+
+	/**
+	 * Writes a component through the item itself, for a component whose value the Paper API cannot build.
+	 */
+	public interface StackWriter {
+		void write(ItemStack is, Mixed value, Target t);
+	}
+
 	private final String name;
+	private final String fieldName;
 	private final Class<?> valueClass;
 	private final Reader<T> reader;
 	private final Writer<T> writer;
+	private final StackReader stackReader;
+	private final StackWriter stackWriter;
 	private volatile DataComponentType type;
 
 	/**
@@ -45,9 +62,26 @@ public final class ItemComponentCodec<T> {
 	 */
 	ItemComponentCodec(String name, Class<?> valueClass, Reader<T> reader, Writer<T> writer) {
 		this.name = name;
+		this.fieldName = name.toUpperCase(Locale.ROOT);
 		this.valueClass = valueClass;
 		this.reader = reader;
 		this.writer = writer;
+		this.stackReader = null;
+		this.stackWriter = null;
+	}
+
+	/**
+	 * A component with a value that is read and written through the item, held in {@link DataComponentTypes} under a
+	 * field name that may differ from the vanilla name ({@code block_state} is {@code BLOCK_DATA}).
+	 */
+	ItemComponentCodec(String name, String fieldName, Class<?> valueClass, StackReader reader, StackWriter writer) {
+		this.name = name;
+		this.fieldName = fieldName;
+		this.valueClass = valueClass;
+		this.reader = null;
+		this.writer = null;
+		this.stackReader = reader;
+		this.stackWriter = writer;
 	}
 
 	/**
@@ -73,10 +107,18 @@ public final class ItemComponentCodec<T> {
 	}
 
 	/**
+	 * True when the component is written through the item meta (and so writes the whole item back): such components
+	 * are written before the others.
+	 */
+	public boolean writesThroughItem() {
+		return stackWriter != null;
+	}
+
+	/**
 	 * The name of the field in {@link DataComponentTypes} that holds this component.
 	 */
 	public String getFieldName() {
-		return name.toUpperCase(Locale.ROOT);
+		return fieldName;
 	}
 
 	public DataComponentType getType() {
@@ -111,6 +153,9 @@ public final class ItemComponentCodec<T> {
 		if(!isValued()) {
 			return CBoolean.TRUE;
 		}
+		if(stackReader != null) {
+			return stackReader.read(is, t);
+		}
 		T value = is.getData((DataComponentType.Valued<T>) type);
 		if(value == null) {
 			return CNull.NULL;
@@ -134,6 +179,16 @@ public final class ItemComponentCodec<T> {
 				is.setData((DataComponentType.NonValued) type);
 			} else {
 				remove(is);
+			}
+			return;
+		}
+		if(stackWriter != null) {
+			try {
+				stackWriter.write(is, value, t);
+			} catch (ConfigRuntimeException ex) {
+				throw ex;
+			} catch (IllegalArgumentException | IllegalStateException | ClassCastException ex) {
+				throw new CREFormatException("Invalid value for " + name + ": " + ex.getMessage(), t);
 			}
 			return;
 		}

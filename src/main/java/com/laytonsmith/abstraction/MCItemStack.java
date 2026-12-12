@@ -76,9 +76,7 @@ public interface MCItemStack extends AbstractionObject {
 	 * A null value removes the component, even if the item type has it by default.
 	 *
 	 * @param meta The item meta array
-	 * @param before The whole item meta array of this stack before the meta array was applied, or null for a new
-	 * stack. When only the old key of a component differs from before, the old key is kept.
 	 * @param t The code target
 	 */
-	void setVanillaComponents(CArray meta, CArray before, Target t);
+	void setVanillaComponents(CArray meta, Target t);
 }

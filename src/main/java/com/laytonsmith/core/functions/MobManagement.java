@@ -792,7 +792,7 @@ public class MobManagement {
 				"get_mob_equipment('091a595d-3d2f-4df4-b493-951dc4bed7f2')",
 				"{boots: null, chestplate: null, helmet: {data: 0, enchants: {} meta: null, name:"
 				+ " JACK_O_LANTERN}, leggings: null, off_hand: null, weapon: {data: 5, enchants: {} meta:"
-				+ " {display: Excalibur, lore: null}, name: DIAMOND_SWORD}}")
+				+ " {custom_name: Excalibur, lore: null}, name: DIAMOND_SWORD}}")
 			};
 		}
 

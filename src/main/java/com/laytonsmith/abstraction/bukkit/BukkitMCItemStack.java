@@ -170,7 +170,7 @@ public class BukkitMCItemStack implements MCItemStack {
 	}
 
 	@Override
-	public void setVanillaComponents(CArray meta, CArray before, Target t) {
-		ItemComponents.write(is, meta, before, t);
+	public void setVanillaComponents(CArray meta, Target t) {
+		ItemComponents.write(is, meta, t);
 	}
 }

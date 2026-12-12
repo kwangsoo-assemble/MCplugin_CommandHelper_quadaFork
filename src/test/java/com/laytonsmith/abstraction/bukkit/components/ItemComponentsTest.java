@@ -1,12 +1,16 @@
 package com.laytonsmith.abstraction.bukkit.components;
 
+import com.laytonsmith.core.ObjectGenerator;
 import com.laytonsmith.core.constructs.CArray;
+import com.laytonsmith.core.constructs.CBoolean;
 import com.laytonsmith.core.constructs.CInt;
 import com.laytonsmith.core.constructs.CString;
 import com.laytonsmith.core.constructs.Target;
 import com.laytonsmith.core.exceptions.CRE.CREFormatException;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemRarity;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
@@ -15,12 +19,14 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -33,33 +39,30 @@ public class ItemComponentsTest {
 	private static final String TYPES = "io.papermc.paper.datacomponent.DataComponentTypes";
 
 	/**
-	 * Vanilla components left to an old key with the same name, or not carried under their vanilla name yet.
+	 * Vanilla components left to a CommandHelper key with the same name and format, or not carried under their
+	 * vanilla name yet.
 	 */
 	private static final Set<String> LEFT_OUT = new HashSet<>(Arrays.asList(
-			// the old key already has the vanilla name, in its own format
-			"damage", "unbreakable", "rarity", "glider", "trim", "instrument", "equippable", "food", "lore",
-			"recipes", "waxed",
-			// text components, handled by the text step
-			"custom_name", "written_book_content", "writable_book_content", "sign_text_front", "sign_text_back",
-			// items, locations, profiles or potions inside: covered by old keys only
+			// the CommandHelper key already has the vanilla name and format
+			"damage", "unbreakable", "glider", "instrument", "lore", "recipes", "waxed",
+			// book and sign text, handled by their CommandHelper keys
+			"written_book_content", "writable_book_content", "sign_text_front", "sign_text_back",
+			// items, locations, profiles or potions inside: covered by CommandHelper keys only
 			"attribute_modifiers", "use_remainder", "charged_projectiles", "bundle_contents", "container",
 			"potion_contents", "suspicious_stew_effects", "lodestone_tracker", "firework_explosion", "fireworks",
-			"profile", "pot_decorations", "block_data", "container_loot", "sulfur_cube_content"));
+			"profile", "pot_decorations", "block_data"));
 
 	/**
-	 * Old CommandHelper meta keys. A vanilla key must never have one of these names, or reading would change the
-	 * format of an old key.
+	 * The CommandHelper meta keys that are still read and written (not vanilla component names). A vanilla key must
+	 * never have one of these names, or reading would change the format of that key.
 	 */
-	private static final Set<String> OLD_KEYS = new HashSet<>(Arrays.asList("author", "backcolor", "backglowing",
-			"backtext", "base", "basecolor", "beecount", "blockdata", "brewtime", "burntime", "color", "command",
-			"cooktime", "cooldown", "customname", "damage", "delay", "display", "effect", "enchantability", "enchants",
-			"equippable", "firework", "fishcolor", "fishpattern", "fishpatterncolor", "flags", "food", "fuel",
-			"generation", "glider", "glint", "glowing", "instrument", "inventory", "item", "itemmodel", "items",
-			"jukeboxsong", "lodestone", "lore", "mapid", "maxdamage", "maxdelay", "maxnearbyentities", "maxstacksize",
-			"mindelay", "model", "modifiers", "noteblocksound", "ominousamplifier", "owner", "owneruuid", "pages",
-			"patterns", "playerrange", "potions", "potiontype", "projectiles", "rarity", "recipes", "remainder",
-			"repair", "sherds", "signtext", "spawncount", "spawnrange", "spawntype", "stored", "tags", "target",
-			"texture", "title", "tooltipstyle", "trim", "unbreakable", "variant", "waxed"));
+	private static final Set<String> META_KEYS = new HashSet<>(Arrays.asList("author", "backcolor", "backglowing",
+			"backtext", "base", "beecount", "blockdata", "brewtime", "burntime", "color", "command", "cooktime",
+			"customname", "damage", "delay", "effect", "firework", "fuel", "generation", "glider", "glowing",
+			"instrument", "inventory", "item", "items", "lodestone", "lore", "maxdelay", "maxnearbyentities",
+			"mindelay", "modifiers", "owner", "owneruuid", "pages", "playerrange", "potions", "potiontype",
+			"projectiles", "recipes", "remainder", "sherds", "signtext", "spawncount", "spawnrange", "spawntype", "tags",
+			"target", "texture", "title", "unbreakable", "waxed"));
 
 	private static Class<?> typesClass() throws ClassNotFoundException {
 		return Class.forName(TYPES, false, ItemComponentsTest.class.getClassLoader());
@@ -117,18 +120,72 @@ public class ItemComponentsTest {
 	}
 
 	@Test
-	public void vanillaKeysNeverShadowOldKeys() {
-		Set<String> oldKeysUsed = new HashSet<>();
+	public void vanillaKeysNeverShadowMetaKeys() {
 		for(ItemComponentCodec<?> codec : ItemComponents.codecs()) {
-			assertFalse(codec.getName() + " is an old key name", OLD_KEYS.contains(codec.getName()));
-			String oldKey = codec.getOldKey();
-			if(oldKey != null) {
-				assertTrue(codec.getName() + " points at unknown old key " + oldKey, OLD_KEYS.contains(oldKey));
-				assertTrue(oldKey + " is paired twice", oldKeysUsed.add(oldKey));
-			}
+			assertFalse(codec.getName() + " is a meta key name", META_KEYS.contains(codec.getName()));
 		}
-		assertEquals("enchants", ItemComponents.codec("enchantments").getOldKey());
-		assertEquals("model", ItemComponents.codec("custom_model_data").getOldKey());
+	}
+
+	@Test
+	public void everyRemovedKeyHasAVanillaKey() {
+		Map<String, String> removed = ObjectGenerator.removedItemMetaKeys();
+		assertEquals(24, removed.size());
+		Set<String> vanillaUsed = new HashSet<>();
+		for(Map.Entry<String, String> e : removed.entrySet()) {
+			assertNotNull(e.getKey() + " points at " + e.getValue() + ", which has no codec",
+					ItemComponents.codec(e.getValue()));
+			assertNull(e.getKey() + " is itself a codec", ItemComponents.codec(e.getKey()));
+			assertTrue(e.getValue() + " is paired twice", vanillaUsed.add(e.getValue()));
+			// "color" stays a meta key of potions, maps and signs; only dyeable armor lost it
+			assertTrue(e.getKey() + " is still a meta key", e.getKey().equals("color")
+					|| !META_KEYS.contains(e.getKey()));
+		}
+		assertEquals("custom_name", ObjectGenerator.removedItemMetaKey("display"));
+		assertEquals("custom_model_data", ObjectGenerator.removedItemMetaKey("model"));
+		assertEquals("tooltip_display", ObjectGenerator.removedItemMetaKey("flags"));
+		assertEquals("dyed_color", ObjectGenerator.removedItemMetaKey("color"));
+		assertNull(ObjectGenerator.removedItemMetaKey("lore"));
+		assertNull(ObjectGenerator.removedItemMetaKey("customname"));
+	}
+
+	@Test
+	public void rarityReadsLowercaseAndTakesAnyCase() {
+		Target t = Target.UNKNOWN;
+		assertEquals("epic", ItemComponents.readRarity(ItemRarity.EPIC, t).val());
+		assertEquals("uncommon", ItemComponents.readRarity(ItemRarity.UNCOMMON, t).val());
+		assertEquals(ItemRarity.EPIC, ComponentValues.enumValue(ItemRarity.class, new CString("EPIC", t), "x", t));
+		assertEquals(ItemRarity.RARE, ComponentValues.enumValue(ItemRarity.class, new CString("rare", t), "x", t));
+	}
+
+	@Test
+	public void equipmentSlotsTakeVanillaAndOldNames() {
+		assertEquals("mainhand", ItemComponents.slotName(EquipmentSlot.HAND));
+		assertEquals("offhand", ItemComponents.slotName(EquipmentSlot.OFF_HAND));
+		assertEquals("chest", ItemComponents.slotName(EquipmentSlot.CHEST));
+		for(EquipmentSlot slot : EquipmentSlot.values()) {
+			assertEquals(slot, ItemComponents.equipmentSlot(ItemComponents.slotName(slot)));
+			assertEquals(slot, ItemComponents.equipmentSlot(slot.name()));
+		}
+		assertEquals(EquipmentSlot.HAND, ItemComponents.equipmentSlot("WEAPON"));
+		assertEquals(EquipmentSlot.OFF_HAND, ItemComponents.equipmentSlot("OFF_HAND"));
+		assertEquals(EquipmentSlot.FEET, ItemComponents.equipmentSlot("Boots"));
+		assertEquals(EquipmentSlot.LEGS, ItemComponents.equipmentSlot("LEGGINGS"));
+		assertEquals(EquipmentSlot.CHEST, ItemComponents.equipmentSlot("chestplate"));
+		assertEquals(EquipmentSlot.HEAD, ItemComponents.equipmentSlot("HELMET"));
+		assertEquals(EquipmentSlot.BODY, ItemComponents.equipmentSlot("BODY"));
+		assertEquals(EquipmentSlot.SADDLE, ItemComponents.equipmentSlot("saddle"));
+		assertNull(ItemComponents.equipmentSlot("tail"));
+	}
+
+	@Test
+	public void oldFieldNamesArePicked() {
+		Target t = Target.UNKNOWN;
+		CArray food = CArray.GetAssociativeArray(t);
+		food.set("always", CBoolean.TRUE, t);
+		assertEquals("always", ComponentValues.pick(food, "can_always_eat", "always"));
+		food.set("can_always_eat", CBoolean.FALSE, t);
+		assertEquals("can_always_eat", ComponentValues.pick(food, "can_always_eat", "always"));
+		assertNull(ComponentValues.pick(food, "equip_sound", "sound"));
 	}
 
 	@Test

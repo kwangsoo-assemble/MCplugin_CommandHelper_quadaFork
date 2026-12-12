@@ -197,7 +197,7 @@ public class Recipes {
 				+ "\t'result': array('name': 'DEBUG_STICK'),\n"
 				+ "\t'ingredients': array(\n"
 				+ "\t\tarray('name': 'NETHER_STAR'),\n"
-				+ "\t\tarray('name': 'STICK', 'meta': array('repair': 1, 'enchants': array('silk_touch': 1))))));",
+				+ "\t\tarray('name': 'STICK', 'meta': array('repair_cost': 1, 'enchantments': array('silk_touch': 1))))));",
 				"Turns a nether star and a stick enchanted with silk touch into a debug stick."),
 			};
 		}

@@ -8,7 +8,7 @@
 
 ## Server
 
-- Built for Paper **26.4** (Java 25). Version `3.3.5.3`. `api-version` is `26.4`.
+- Built for Paper **26.4** (Java 25). Version `3.3.5.4`. `api-version` is `26.4`.
 - Extensions must be built against this fork. Our [CHFeatures](https://github.com/kwangsoo-assemble/CHextension_CHFeatures/tree/26.4) and [CHPaper](https://github.com/kwangsoo-assemble/CHextension_CHPaper_quadaFork/tree/26.4) have a `26.4` branch.
 
 ## Text is MiniMessage
@@ -25,10 +25,12 @@
 
 ## Item arrays
 
-- Item arrays (wherever they come from) also carry **vanilla component keys** in snake_case: `custom_model_data`, `item_model`, `item_name`, `tooltip_display`, mob variants, `enchantments`, `tool`, `consumable`, `can_break`, `damage_resistant`, `break_sound` …
-- Old keys still work. If both are given, the vanilla key wins. In `set_itemmeta`, if only the old key differs from what you read, the old key is kept.
+- Item arrays (wherever they come from) carry **vanilla component keys** in snake_case: `custom_name`, `custom_model_data`, `item_model`, `item_name`, `tooltip_display`, mob variants, `enchantments`, `tool`, `consumable`, `can_break`, `damage_resistant`, `break_sound`, `container_loot`, `sulfur_cube_content` …
+- ⚠ Old keys with a vanilla key for the same data were **removed** (3.3.5.4). They are no longer read, and writing one throws a `FormatException` that names the key to use: `display` → `custom_name`, `model` → `custom_model_data`, `flags` → `tooltip_display`, `enchants` → `enchantments`, `stored` → `stored_enchantments`, `repair` → `repair_cost`, `itemmodel` → `item_model`, `tooltipstyle` → `tooltip_style`, `maxstacksize` → `max_stack_size`, `maxdamage` → `max_damage`, `glint` → `enchantment_glint_override`, `enchantability` → `enchantable`, `cooldown` → `use_cooldown`, `jukeboxsong` → `jukebox_playable`, `noteblocksound` → `note_block_sound`, `ominousamplifier` → `ominous_bottle_amplifier`, `mapid` → `map_id`, `patterns` → `banner_patterns`, `basecolor` → `base_color`, `variant` → `axolotl_variant`, `fishpattern` / `fishcolor` / `fishpatterncolor` → `tropical_fish_pattern` / `tropical_fish_base_color` / `tropical_fish_pattern_color`, and `color` on dyeable armor → `dyed_color`. The `color` of potions, maps and signs stays.
+- `rarity`, `trim`, `food` and `equippable` read in the vanilla shape: `rarity: 'epic'`, `trim: {material: 'minecraft:iron', pattern: 'minecraft:coast'}`, `food: {nutrition, saturation, can_always_eat}`, `equippable: {slot: 'head', equip_sound, asset_id, camera_overlay, allowed_entities, dispensable, swappable, damage_on_hurt, equip_on_interact, can_be_sheared, shearing_sound}`. Writing still takes the old shape (`EPIC`, `IRON`, `always`, `sound`, `asset`, `overlay`, `entities`, `damageable`, `interactable`, slot `HELMET` …).
+- Item matching (`phas_item`, `ptake_item` …) compares `custom_name`, `lore`, `enchantments` and `custom_model_data`.
 - A vanilla key set to `null` removes that component from the item.
-- Not added (use the old keys): components named like an old key (`damage`, `unbreakable`, `rarity`, `glider`, `trim`, `instrument`, `equippable`, `food`, `lore`, `recipes`, `waxed`), text components (`custom_name`, books, signs), and components holding items, locations or profiles.
+- Kept as CommandHelper keys: keys with the vanilla name and shape (`damage`, `unbreakable`, `glider`, `instrument`, `lore`, `recipes`, `waxed`), book and sign text, and data holding items, potions, locations or profiles (`modifiers`, `potions`, `owner`, `items` …). The command block key `customname` is the name of the stored command block, not the item name.
 
 ## Entities
 

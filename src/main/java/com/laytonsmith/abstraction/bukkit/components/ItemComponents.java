@@ -1,12 +1,16 @@
 package com.laytonsmith.abstraction.bukkit.components;
 
+import com.laytonsmith.abstraction.MCItemStack;
+import com.laytonsmith.abstraction.bukkit.BukkitMCItemStack;
 import com.laytonsmith.abstraction.bukkit.BukkitText;
 import com.laytonsmith.core.ArgumentValidation;
+import com.laytonsmith.core.ObjectGenerator;
 import com.laytonsmith.core.constructs.CArray;
 import com.laytonsmith.core.constructs.CInt;
 import com.laytonsmith.core.constructs.CNull;
 import com.laytonsmith.core.constructs.CString;
 import com.laytonsmith.core.constructs.Target;
+import com.laytonsmith.core.exceptions.CRE.CREFormatException;
 import com.laytonsmith.core.natives.interfaces.Mixed;
 import io.papermc.paper.block.BlockPredicate;
 import io.papermc.paper.block.pot.PotPatternType;
@@ -20,7 +24,10 @@ import io.papermc.paper.datacomponent.item.DamageResistant;
 import io.papermc.paper.datacomponent.item.DeathProtection;
 import io.papermc.paper.datacomponent.item.DyedItemColor;
 import io.papermc.paper.datacomponent.item.Enchantable;
+import io.papermc.paper.datacomponent.item.Equippable;
+import io.papermc.paper.datacomponent.item.FoodProperties;
 import io.papermc.paper.datacomponent.item.ItemAdventurePredicate;
+import io.papermc.paper.datacomponent.item.ItemArmorTrim;
 import io.papermc.paper.datacomponent.item.ItemEnchantments;
 import io.papermc.paper.datacomponent.item.JukeboxPlayable;
 import io.papermc.paper.datacomponent.item.KineticWeapon;
@@ -30,6 +37,8 @@ import io.papermc.paper.datacomponent.item.MobVisibility;
 import io.papermc.paper.datacomponent.item.OminousBottleAmplifier;
 import io.papermc.paper.datacomponent.item.PiercingWeapon;
 import io.papermc.paper.datacomponent.item.Repairable;
+import io.papermc.paper.datacomponent.item.SeededContainerLoot;
+import io.papermc.paper.datacomponent.item.SulfurCubeContent;
 import io.papermc.paper.datacomponent.item.SwingAnimation;
 import io.papermc.paper.datacomponent.item.Tool;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
@@ -72,8 +81,12 @@ import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
 import org.bukkit.entity.ZombieNautilus;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemRarity;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
 import org.bukkit.inventory.meta.trim.TrimMaterial;
+import org.bukkit.inventory.meta.trim.TrimPattern;
 import org.bukkit.map.MapCursor;
 
 import java.util.ArrayList;
@@ -82,6 +95,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -99,14 +113,16 @@ import static com.laytonsmith.abstraction.bukkit.components.ComponentValues.list
 import static com.laytonsmith.abstraction.bukkit.components.ComponentValues.map;
 import static com.laytonsmith.abstraction.bukkit.components.ComponentValues.num;
 import static com.laytonsmith.abstraction.bukkit.components.ComponentValues.optSound;
+import static com.laytonsmith.abstraction.bukkit.components.ComponentValues.pick;
 import static com.laytonsmith.abstraction.bukkit.components.ComponentValues.toKeySet;
 import static com.laytonsmith.abstraction.bukkit.components.ComponentValues.toSound;
 
 /**
- * The table of vanilla data components that item arrays carry under their vanilla name, next to the old
- * CommandHelper meta keys. Components whose vanilla name is already an old key with its own format ({@code damage},
- * {@code unbreakable}, {@code rarity}, {@code glider}, {@code trim}, {@code instrument}, {@code equippable},
- * {@code food}, {@code lore}, {@code recipes}, {@code waxed}) are left to the old key, so old scripts read the same.
+ * The table of vanilla data components that item arrays carry under their vanilla name, next to the CommandHelper
+ * meta keys that have no vanilla counterpart here. Components whose vanilla name is a CommandHelper key with the same
+ * format ({@code damage}, {@code unbreakable}, {@code glider}, {@code instrument}, {@code lore}, {@code recipes},
+ * {@code waxed}) are left to that key. Old keys that held a component of this table under another name were removed:
+ * see {@link com.laytonsmith.core.ObjectGenerator#removedItemMetaKey(String)}.
  */
 public final class ItemComponents {
 
@@ -252,6 +268,17 @@ public final class ItemComponents {
 		// (3) the rest
 		value("item_name", Component.class, (Component v, Target t) -> new CString(BukkitText.out(v), t),
 				(v, t) -> BukkitText.in(v.val()));
+		value("custom_name", Component.class, (Component v, Target t) -> new CString(BukkitText.out(v), t),
+				(v, t) -> BukkitText.in(v.val()));
+		value("rarity", ItemRarity.class, ItemComponents::readRarity,
+				(v, t) -> ComponentValues.enumValue(ItemRarity.class, v, "rarity", t));
+		value("trim", ItemArmorTrim.class, ItemComponents::readTrim, ItemComponents::writeTrim);
+		value("food", FoodProperties.class, ItemComponents::readFood, ItemComponents::writeFood);
+		value("equippable", Equippable.class, ItemComponents::readEquippable, ItemComponents::writeEquippable);
+		value("container_loot", SeededContainerLoot.class, ItemComponents::readContainerLoot,
+				ItemComponents::writeContainerLoot);
+		value("sulfur_cube_content", SulfurCubeContent.class, ItemComponents::readSulfurCubeContent,
+				ItemComponents::writeSulfurCubeContent);
 		keyValue("item_model");
 		keyValue("tooltip_style");
 		keyValue("note_block_sound");
@@ -359,35 +386,6 @@ public final class ItemComponents {
 				ItemComponents::writeCustomModelData);
 		value("tooltip_display", TooltipDisplay.class, ItemComponents::readTooltipDisplay,
 				ItemComponents::writeTooltipDisplay);
-
-		// old keys that hold the same component in their own format
-		oldKey("axolotl_variant", "variant");
-		oldKey("tropical_fish_pattern", "fishpattern");
-		oldKey("tropical_fish_base_color", "fishcolor");
-		oldKey("tropical_fish_pattern_color", "fishpatterncolor");
-		oldKey("base_color", "basecolor");
-		oldKey("enchantments", "enchants");
-		oldKey("stored_enchantments", "stored");
-		oldKey("banner_patterns", "patterns");
-		oldKey("jukebox_playable", "jukeboxsong");
-		oldKey("item_model", "itemmodel");
-		oldKey("tooltip_style", "tooltipstyle");
-		oldKey("note_block_sound", "noteblocksound");
-		oldKey("max_stack_size", "maxstacksize");
-		oldKey("max_damage", "maxdamage");
-		oldKey("repair_cost", "repair");
-		oldKey("enchantment_glint_override", "glint");
-		oldKey("enchantable", "enchantability");
-		oldKey("ominous_bottle_amplifier", "ominousamplifier");
-		oldKey("dyed_color", "color");
-		oldKey("use_cooldown", "cooldown");
-		oldKey("map_id", "mapid");
-		oldKey("custom_model_data", "model");
-		oldKey("tooltip_display", "flags");
-	}
-
-	private static void oldKey(String name, String oldKey) {
-		CODECS.get(name).setOldKey(oldKey);
 	}
 
 	// ---- table access ----
@@ -422,51 +420,19 @@ public final class ItemComponents {
 	}
 
 	/**
-	 * Applies the vanilla component keys found in a meta array, after the old keys were applied: a vanilla key wins
-	 * over the old key for the same component. Unknown keys are ignored (they are old keys).
-	 *
-	 * @param before The whole meta array of the same item before this write (old and vanilla keys), or null for a new
-	 * item. When a script read the meta, changed only the old key and wrote it back, the vanilla key still has the
-	 * value from before while the old key does not: then the old key is kept.
+	 * Applies the vanilla component keys found in a meta array, after the other meta keys were applied. Keys that are
+	 * not vanilla components are ignored (they are CommandHelper keys).
 	 */
-	public static void write(ItemStack is, CArray meta, CArray before, Target t) {
+	public static void write(ItemStack is, CArray meta, Target t) {
 		if(is == null || is.isEmpty() || meta == null || !meta.isAssociative()) {
 			return;
 		}
 		for(ItemComponentCodec<?> codec : CODECS.values()) {
 			String name = codec.getName();
-			if(!meta.containsKey(name)) {
-				continue;
+			if(meta.containsKey(name)) {
+				codec.write(is, meta.get(name, t), t);
 			}
-			Mixed value = meta.get(name, t);
-			if(oldKeyChangedOnly(is, codec, meta, before, value, t)) {
-				continue;
-			}
-			codec.write(is, value, t);
 		}
-	}
-
-	private static boolean oldKeyChangedOnly(ItemStack is, ItemComponentCodec<?> codec, CArray meta, CArray before,
-			Mixed value, Target t) {
-		String oldKey = codec.getOldKey();
-		if(before == null || oldKey == null || !meta.containsKey(oldKey) || !before.containsKey(codec.getName())) {
-			return false;
-		}
-		Mixed oldBefore = before.containsKey(oldKey) ? before.get(oldKey, t) : CNull.NULL;
-		if(meta.get(oldKey, t).val().equals(oldBefore.val())) {
-			return false;
-		}
-		return unchanged(is, codec, value, before.get(codec.getName(), t), t);
-	}
-
-	private static boolean unchanged(ItemStack is, ItemComponentCodec<?> codec, Mixed value, Mixed was, Target t) {
-		ItemStack scratch = is.clone();
-		codec.write(scratch, value, t);
-		Mixed now = codec.isOverridden(scratch) ? codec.read(scratch, t) : null;
-		if(now == null || now instanceof CNull) {
-			return was instanceof CNull;
-		}
-		return !(was instanceof CNull) && now.val().equals(was.val());
 	}
 
 	/**
@@ -900,6 +866,216 @@ public final class ItemComponents {
 					getFloat(d, "rotation", 0f, t)));
 		}
 		return b.build();
+	}
+
+	static Mixed readRarity(ItemRarity v, Target t) {
+		return new CString(v.name().toLowerCase(Locale.ROOT), t);
+	}
+
+	private static Mixed readTrim(ItemArmorTrim v, Target t) {
+		ArmorTrim trim = v.armorTrim();
+		CArray ret = CArray.GetAssociativeArray(t);
+		ret.set("material", key(trim.getMaterial(), t), t);
+		ret.set("pattern", key(trim.getPattern(), t), t);
+		return ret;
+	}
+
+	/**
+	 * {material, pattern} as keys ({@code minecraft:iron}, {@code coast}) or old uppercase names ({@code IRON}).
+	 */
+	private static ItemArmorTrim writeTrim(Mixed v, Target t) {
+		CArray a = map(v, "trim", t);
+		TrimMaterial material = ComponentValues.registryValue(RegistryKey.TRIM_MATERIAL,
+				get(a, "material", "trim", t), "trim.material", t);
+		TrimPattern pattern = ComponentValues.registryValue(RegistryKey.TRIM_PATTERN,
+				get(a, "pattern", "trim", t), "trim.pattern", t);
+		return ItemArmorTrim.itemArmorTrim(new ArmorTrim(material, pattern)).build();
+	}
+
+	private static Mixed readFood(FoodProperties v, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		ret.set("nutrition", integer(v.nutrition(), t), t);
+		ret.set("saturation", num(v.saturation(), t), t);
+		ret.set("can_always_eat", bool(v.canAlwaysEat()), t);
+		return ret;
+	}
+
+	/**
+	 * {nutrition, saturation, can_always_eat}. The old field name {@code always} is taken too.
+	 */
+	private static FoodProperties writeFood(Mixed v, Target t) {
+		CArray a = map(v, "food", t);
+		FoodProperties.Builder b = FoodProperties.food();
+		if(has(a, "nutrition")) {
+			b.nutrition(getInt(a, "nutrition", 0, t));
+		}
+		if(has(a, "saturation")) {
+			b.saturation(getFloat(a, "saturation", 0f, t));
+		}
+		String f = pick(a, "can_always_eat", "always");
+		if(f != null) {
+			b.canAlwaysEat(getBool(a, f, false, t));
+		}
+		return b.build();
+	}
+
+	/**
+	 * The vanilla name of an equipment slot: mainhand, offhand, head, chest, legs, feet, body or saddle.
+	 */
+	static String slotName(EquipmentSlot slot) {
+		switch(slot) {
+			case HAND:
+				return "mainhand";
+			case OFF_HAND:
+				return "offhand";
+			default:
+				return slot.name().toLowerCase(Locale.ROOT);
+		}
+	}
+
+	/**
+	 * An equipment slot by its vanilla name, its Bukkit name or its old CommandHelper name (WEAPON, OFF_HAND, BOOTS,
+	 * LEGGINGS, CHESTPLATE, HELMET, BODY, SADDLE), in any case.
+	 *
+	 * @return The slot, or null if there is none with that name
+	 */
+	static EquipmentSlot equipmentSlot(String name) {
+		switch(name.trim().toLowerCase(Locale.ROOT)) {
+			case "mainhand":
+			case "hand":
+			case "weapon":
+				return EquipmentSlot.HAND;
+			case "offhand":
+			case "off_hand":
+				return EquipmentSlot.OFF_HAND;
+			case "head":
+			case "helmet":
+				return EquipmentSlot.HEAD;
+			case "chest":
+			case "chestplate":
+				return EquipmentSlot.CHEST;
+			case "legs":
+			case "leggings":
+				return EquipmentSlot.LEGS;
+			case "feet":
+			case "boots":
+				return EquipmentSlot.FEET;
+			case "body":
+				return EquipmentSlot.BODY;
+			case "saddle":
+				return EquipmentSlot.SADDLE;
+			default:
+				return null;
+		}
+	}
+
+	private static Mixed readEquippable(Equippable v, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		ret.set("slot", new CString(slotName(v.slot()), t), t);
+		ret.set("equip_sound", ComponentValues.sound(v.equipSound(), t), t);
+		ret.set("asset_id", key(v.assetId(), t), t);
+		ret.set("camera_overlay", key(v.cameraOverlay(), t), t);
+		ret.set("allowed_entities", keySet(v.allowedEntities(), t), t);
+		ret.set("dispensable", bool(v.dispensable()), t);
+		ret.set("swappable", bool(v.swappable()), t);
+		ret.set("damage_on_hurt", bool(v.damageOnHurt()), t);
+		ret.set("equip_on_interact", bool(v.equipOnInteract()), t);
+		ret.set("can_be_sheared", bool(v.canBeSheared()), t);
+		ret.set("shearing_sound", ComponentValues.sound(v.shearSound(), t), t);
+		return ret;
+	}
+
+	/**
+	 * The vanilla fields, with a slot. The old field names (sound, asset, overlay, entities, damageable,
+	 * interactable) and old slot names are taken too. Fields left out keep the Paper builder default.
+	 */
+	private static Equippable writeEquippable(Mixed v, Target t) {
+		CArray a = map(v, "equippable", t);
+		Mixed slotValue = get(a, "slot", "equippable", t);
+		EquipmentSlot slot = equipmentSlot(slotValue.val());
+		if(slot == null) {
+			throw new CREFormatException("Unknown equippable.slot: " + slotValue.val(), t);
+		}
+		Equippable.Builder b = Equippable.equippable(slot);
+		String f = pick(a, "equip_sound", "sound");
+		if(f != null) {
+			b.equipSound(toSound(a.get(f, t), "equippable." + f, t));
+		}
+		f = pick(a, "asset_id", "asset");
+		if(f != null) {
+			b.assetId(ComponentValues.toKey(a.get(f, t), "equippable." + f, t));
+		}
+		f = pick(a, "camera_overlay", "overlay");
+		if(f != null) {
+			b.cameraOverlay(ComponentValues.toKey(a.get(f, t), "equippable." + f, t));
+		}
+		f = pick(a, "allowed_entities", "entities");
+		if(f != null) {
+			b.allowedEntities(toKeySet(RegistryKey.ENTITY_TYPE, a.get(f, t), "equippable." + f, t));
+		}
+		if(has(a, "dispensable")) {
+			b.dispensable(getBool(a, "dispensable", true, t));
+		}
+		if(has(a, "swappable")) {
+			b.swappable(getBool(a, "swappable", true, t));
+		}
+		f = pick(a, "damage_on_hurt", "damageable");
+		if(f != null) {
+			b.damageOnHurt(getBool(a, f, true, t));
+		}
+		f = pick(a, "equip_on_interact", "interactable");
+		if(f != null) {
+			b.equipOnInteract(getBool(a, f, false, t));
+		}
+		if(has(a, "can_be_sheared")) {
+			b.canBeSheared(getBool(a, "can_be_sheared", false, t));
+		}
+		Sound s = optSound(a, "shearing_sound", "equippable", t);
+		if(s != null) {
+			b.shearSound(s);
+		}
+		return b.build();
+	}
+
+	private static Mixed readContainerLoot(SeededContainerLoot v, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		ret.set("loot_table", key(v.lootTable(), t), t);
+		ret.set("seed", integer(v.seed(), t), t);
+		return ret;
+	}
+
+	/**
+	 * {loot_table: key, seed: int}, or a bare loot table key (seed 0).
+	 */
+	private static SeededContainerLoot writeContainerLoot(Mixed v, Target t) {
+		if(!(v instanceof CArray)) {
+			return SeededContainerLoot.seededContainerLoot(ComponentValues.toKey(v, "container_loot", t), 0L);
+		}
+		CArray a = map(v, "container_loot", t);
+		Key table = ComponentValues.toKey(get(a, "loot_table", "container_loot", t), "container_loot.loot_table", t);
+		long seed = has(a, "seed") ? ArgumentValidation.getInt(a.get("seed", t), t) : 0L;
+		return SeededContainerLoot.seededContainerLoot(table, seed);
+	}
+
+	private static Mixed readSulfurCubeContent(SulfurCubeContent v, Target t) {
+		CArray ret = CArray.GetAssociativeArray(t);
+		ItemStack item = v.absorbedItem();
+		ret.set("item", item == null || item.isEmpty() ? CNull.NULL
+				: ObjectGenerator.GetGenerator().item(new BukkitMCItemStack(item), t), t);
+		return ret;
+	}
+
+	/**
+	 * {item: item array}, or a bare item array.
+	 */
+	private static SulfurCubeContent writeSulfurCubeContent(Mixed v, Target t) {
+		Mixed m = field(v, "item");
+		ItemStack item = null;
+		if(!(m instanceof CNull)) {
+			MCItemStack is = ObjectGenerator.GetGenerator().item(m, t);
+			item = is == null ? null : (ItemStack) is.getHandle();
+		}
+		return SulfurCubeContent.sulfurCubeContent(item == null ? ItemStack.empty() : item);
 	}
 
 	// ---- (4) ----

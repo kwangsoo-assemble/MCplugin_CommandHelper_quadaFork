@@ -1,28 +1,20 @@
 package com.laytonsmith.core;
 
 import com.laytonsmith.PureUtilities.Vector3D;
-import com.laytonsmith.abstraction.MCArmorMeta;
 import com.laytonsmith.abstraction.MCAttributeModifier;
-import com.laytonsmith.abstraction.MCAxolotlBucketMeta;
-import com.laytonsmith.abstraction.MCBannerMeta;
 import com.laytonsmith.abstraction.MCBlockStateMeta;
 import com.laytonsmith.abstraction.MCBookMeta;
 import com.laytonsmith.abstraction.MCBrewerInventory;
 import com.laytonsmith.abstraction.MCBrewingRecipe;
 import com.laytonsmith.abstraction.MCBundleMeta;
 import com.laytonsmith.abstraction.MCColor;
-import com.laytonsmith.abstraction.MCColorableArmorMeta;
 import com.laytonsmith.abstraction.MCCompassMeta;
-import com.laytonsmith.abstraction.MCCooldownComponent;
 import com.laytonsmith.abstraction.MCCreatureSpawner;
 import com.laytonsmith.abstraction.MCCrossbowMeta;
-import com.laytonsmith.abstraction.MCEnchantmentStorageMeta;
-import com.laytonsmith.abstraction.MCEquippableComponent;
 import com.laytonsmith.abstraction.MCFireworkBuilder;
 import com.laytonsmith.abstraction.MCFireworkEffect;
 import com.laytonsmith.abstraction.MCFireworkEffectMeta;
 import com.laytonsmith.abstraction.MCFireworkMeta;
-import com.laytonsmith.abstraction.MCFoodComponent;
 import com.laytonsmith.abstraction.MCFurnaceInventory;
 import com.laytonsmith.abstraction.MCCookingRecipe;
 import com.laytonsmith.abstraction.MCInventory;
@@ -39,9 +31,7 @@ import com.laytonsmith.abstraction.MCMetadataValue;
 import com.laytonsmith.abstraction.MCMusicInstrumentMeta;
 import com.laytonsmith.abstraction.MCNamespacedKey;
 import com.laytonsmith.abstraction.MCOfflinePlayer;
-import com.laytonsmith.abstraction.MCOminousBottleMeta;
 import com.laytonsmith.abstraction.MCParticleData;
-import com.laytonsmith.abstraction.MCPattern;
 import com.laytonsmith.abstraction.MCPlayerProfile;
 import com.laytonsmith.abstraction.MCPlugin;
 import com.laytonsmith.abstraction.MCPotionData;
@@ -55,7 +45,6 @@ import com.laytonsmith.abstraction.MCSkullMeta;
 import com.laytonsmith.abstraction.MCSmithingRecipe;
 import com.laytonsmith.abstraction.MCStonecuttingRecipe;
 import com.laytonsmith.abstraction.MCSuspiciousStewMeta;
-import com.laytonsmith.abstraction.MCTropicalFishBucketMeta;
 import com.laytonsmith.abstraction.MCWorld;
 import com.laytonsmith.abstraction.StaticLayer;
 import com.laytonsmith.abstraction.blocks.MCBeehive;
@@ -64,31 +53,23 @@ import com.laytonsmith.abstraction.blocks.MCBlockState;
 import com.laytonsmith.abstraction.blocks.MCCommandBlock;
 import com.laytonsmith.abstraction.blocks.MCDecoratedPot;
 import com.laytonsmith.abstraction.blocks.MCMaterial;
-import com.laytonsmith.abstraction.blocks.MCBanner;
 import com.laytonsmith.abstraction.blocks.MCBrewingStand;
 import com.laytonsmith.abstraction.blocks.MCFurnace;
 import com.laytonsmith.abstraction.blocks.MCMaterial.MCVanillaMaterial;
 import com.laytonsmith.abstraction.blocks.MCSign;
 import com.laytonsmith.abstraction.blocks.MCSignText;
-import com.laytonsmith.abstraction.entities.MCTropicalFish;
 import com.laytonsmith.abstraction.enums.MCAttribute;
-import com.laytonsmith.abstraction.enums.MCAxolotlType;
 import com.laytonsmith.abstraction.enums.MCDyeColor;
 import com.laytonsmith.abstraction.enums.MCEnchantment;
 import com.laytonsmith.abstraction.enums.MCEntityType;
 import com.laytonsmith.abstraction.enums.MCEquipmentSlot;
 import com.laytonsmith.abstraction.enums.MCEquipmentSlotGroup;
 import com.laytonsmith.abstraction.enums.MCFireworkType;
-import com.laytonsmith.abstraction.enums.MCItemFlag;
-import com.laytonsmith.abstraction.enums.MCItemRarity;
 import com.laytonsmith.abstraction.enums.MCParticle;
-import com.laytonsmith.abstraction.enums.MCPatternShape;
 import com.laytonsmith.abstraction.enums.MCPotionEffectType;
 import com.laytonsmith.abstraction.enums.MCPotionType;
 import com.laytonsmith.abstraction.enums.MCRecipeType;
 import com.laytonsmith.abstraction.enums.MCTagType;
-import com.laytonsmith.abstraction.enums.MCTrimMaterial;
-import com.laytonsmith.abstraction.enums.MCTrimPattern;
 import com.laytonsmith.abstraction.enums.MCVersion;
 import com.laytonsmith.core.constructs.CArray;
 import com.laytonsmith.core.constructs.CBoolean;
@@ -110,14 +91,14 @@ import com.laytonsmith.core.exceptions.ConfigRuntimeException;
 import com.laytonsmith.core.natives.interfaces.Mixed;
 
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Random;
-import java.util.Set;
 import java.util.UUID;
 import java.util.regex.MatchResult;
 
@@ -432,28 +413,91 @@ public class ObjectGenerator {
 		}
 
 		if(item.containsKey("meta")) {
-			itemComponents(ret, item.get("meta", t), null, t);
+			itemComponents(ret, item.get("meta", t), t);
 		}
 
 		return ret;
 	}
 
 	/**
-	 * Applies the vanilla data component keys (snake_case) of an item meta array to a stack. Call this after the old
-	 * keys were applied with {@link #itemMeta(Mixed, MCMaterial, Target)}, so a vanilla key wins over the old key for
-	 * the same component.
+	 * Applies the vanilla data component keys (snake_case) of an item meta array to a stack. Call this after the
+	 * other keys were applied with {@link #itemMeta(Mixed, MCMaterial, Target)}.
 	 *
 	 * @param is The item stack
 	 * @param meta The item meta array (anything else is ignored)
-	 * @param before The item meta array of the same stack before this write, or null for a new stack
 	 * @param t The code target
 	 */
-	public void itemComponents(MCItemStack is, Mixed meta, Mixed before, Target t) {
+	public void itemComponents(MCItemStack is, Mixed meta, Target t) {
 		if(is == null || is.isEmpty() || !meta.isInstanceOf(CArray.TYPE)) {
 			return;
 		}
-		is.setVanillaComponents((CArray) meta, before != null && before.isInstanceOf(CArray.TYPE) ? (CArray) before
-				: null, t);
+		is.setVanillaComponents((CArray) meta, t);
+	}
+
+	/**
+	 * Old item meta keys that were removed, to the vanilla component key that holds the same data.
+	 */
+	private static final Map<String, String> REMOVED_ITEM_META_KEYS;
+
+	static {
+		Map<String, String> m = new LinkedHashMap<>();
+		m.put("display", "custom_name");
+		m.put("variant", "axolotl_variant");
+		m.put("fishpattern", "tropical_fish_pattern");
+		m.put("fishcolor", "tropical_fish_base_color");
+		m.put("fishpatterncolor", "tropical_fish_pattern_color");
+		m.put("basecolor", "base_color");
+		m.put("enchants", "enchantments");
+		m.put("stored", "stored_enchantments");
+		m.put("patterns", "banner_patterns");
+		m.put("jukeboxsong", "jukebox_playable");
+		m.put("itemmodel", "item_model");
+		m.put("tooltipstyle", "tooltip_style");
+		m.put("noteblocksound", "note_block_sound");
+		m.put("maxstacksize", "max_stack_size");
+		m.put("maxdamage", "max_damage");
+		m.put("repair", "repair_cost");
+		m.put("glint", "enchantment_glint_override");
+		m.put("enchantability", "enchantable");
+		m.put("ominousamplifier", "ominous_bottle_amplifier");
+		m.put("color", "dyed_color");
+		m.put("cooldown", "use_cooldown");
+		m.put("mapid", "map_id");
+		m.put("model", "custom_model_data");
+		m.put("flags", "tooltip_display");
+		REMOVED_ITEM_META_KEYS = Collections.unmodifiableMap(m);
+	}
+
+	/**
+	 * @return The removed old item meta keys, each to the vanilla key to use instead
+	 */
+	public static Map<String, String> removedItemMetaKeys() {
+		return REMOVED_ITEM_META_KEYS;
+	}
+
+	/**
+	 * @return The vanilla key to use instead of a removed old item meta key, or null if the key was not removed
+	 */
+	public static String removedItemMetaKey(String key) {
+		return REMOVED_ITEM_META_KEYS.get(key);
+	}
+
+	/**
+	 * Throws when the meta array has a removed old key. "color" was only removed for dyeable armor (dyed_color): the
+	 * "color" of potions, maps and signs is still a meta key.
+	 */
+	private static void checkRemovedItemMetaKeys(CArray ma, MCItemMeta meta, Target t) {
+		for(Map.Entry<String, String> e : REMOVED_ITEM_META_KEYS.entrySet()) {
+			String key = e.getKey();
+			if(!ma.containsKey(key)) {
+				continue;
+			}
+			if(key.equals("color") && !(meta instanceof MCLeatherArmorMeta)) {
+				continue;
+			}
+			throw new CREFormatException("Item meta key \"" + key + "\" was removed, use \"" + e.getValue()
+					+ "\" instead.", t);
+		}
 	}
 
 	private static MCItemStack EmptyItem() {
@@ -464,16 +508,10 @@ public class ObjectGenerator {
 		if(is == null || !is.hasItemMeta()) {
 			return CNull.NULL;
 		} else {
-			Construct display;
 			Construct lore;
 			CArray ma = CArray.GetAssociativeArray(t);
 			MCItemMeta meta = is.getItemMeta();
 			MCMaterial material = is.getType();
-			if(meta.hasDisplayName()) {
-				display = new CString(meta.getDisplayName(), t);
-			} else {
-				display = CNull.NULL;
-			}
 			if(meta.hasLore()) {
 				lore = new CArray(t);
 				for(String l : meta.getLore()) {
@@ -482,25 +520,7 @@ public class ObjectGenerator {
 			} else {
 				lore = CNull.NULL;
 			}
-			ma.set("display", display, t);
 			ma.set("lore", lore, t);
-			ma.set("enchants", enchants(meta.getEnchants(), t), t);
-			ma.set("repair", new CInt(meta.getRepairCost(), t), t);
-
-			if(meta.hasCustomModelData()) {
-				ma.set("model", new CInt(meta.getCustomModelData(), t), t);
-			} else {
-				ma.set("model", CNull.NULL, t);
-			}
-
-			Set<MCItemFlag> itemFlags = meta.getItemFlags();
-			CArray flagArray = new CArray(t);
-			if(!itemFlags.isEmpty()) {
-				for(MCItemFlag flag : itemFlags) {
-					flagArray.push(new CString(flag.name(), t), t);
-				}
-			}
-			ma.set("flags", flagArray, t);
 
 			List<MCAttributeModifier> modifierList = meta.getAttributeModifiers();
 			if(modifierList == null) {
@@ -520,18 +540,6 @@ public class ObjectGenerator {
 			}
 
 			if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_20_6)) {
-				if(meta.hasMaxStackSize()) {
-					ma.set("maxstacksize", new CInt(meta.getMaxStackSize(), t), t);
-				}
-				if(meta.hasEnchantmentGlintOverride()) {
-					ma.set("glint", CBoolean.get(meta.getEnchantmentGlintOverride()), t);
-				}
-				if(meta.hasRarity()) {
-					ma.set("rarity", new CString(meta.getRarity().name(), t), t);
-				}
-				if(meta.hasMaxDamage()) {
-					ma.set("maxdamage", new CInt(meta.getMaxDamage(), t), t);
-				}
 				if(meta.hasDamage() || material.getMaxDurability() > 0) {
 					ma.set("damage", new CInt(meta.getDamage(), t), t);
 					ma.set("unbreakable", CBoolean.get(meta.isUnbreakable()), t);
@@ -550,79 +558,12 @@ public class ObjectGenerator {
 						ma.set("blockdata", CNull.NULL, t);
 					}
 				}
-				if(meta.hasFood()) {
-					MCFoodComponent foodComponent = meta.getFood();
-					CArray food = CArray.GetAssociativeArray(t);
-					food.set("nutrition", new CInt(foodComponent.getNutrition(), t), t);
-					food.set("saturation", new CDouble(foodComponent.getSaturation(), t), t);
-					food.set("always", CBoolean.get(foodComponent.getCanAlwaysEat()), t);
-					ma.set("food", food, t);
-				}
-
-				if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_21)) {
-					if(meta.hasJukeboxPlayable()) {
-						ma.set("jukeboxsong", new CString(meta.getJukeboxPlayable(), t), t);
-					}
-				}
-
 				if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_21_3)) {
-					if(meta.hasEnchantable()) {
-						ma.set("enchantability", new CInt(meta.getEnchantable(), t), t);
-					}
 					if(meta.isGlider()) {
 						ma.set("glider", CBoolean.TRUE, t);
 					}
 					if(meta.hasUseRemainder()) {
 						ma.set("remainder", item(meta.getUseRemainder(), t), t);
-					}
-					if(meta.hasUseCooldown()) {
-						MCCooldownComponent cooldownComponent = meta.getUseCooldown();
-						CArray cooldown = CArray.GetAssociativeArray(t);
-						cooldown.set("seconds", new CDouble(cooldownComponent.getSeconds(), t), t);
-						String group = cooldownComponent.getCooldownGroup();
-						if(group != null) {
-							cooldown.set("group", new CString(group, t), t);
-						}
-						ma.set("cooldown", cooldown, t);
-					}
-					if(meta.hasItemModel()) {
-						ma.set("itemmodel", new CString(meta.getItemModel(), t), t);
-					}
-					if(meta.hasTooltipStyle()) {
-						ma.set("tooltipstyle", new CString(meta.getTooltipStyle(), t), t);
-					}
-					if(meta.hasEquippable()) {
-						MCEquippableComponent equippableComponent = meta.getEquippable();
-						CArray equippable = CArray.GetAssociativeArray(t);
-						MCEquipmentSlot slot = equippableComponent.getSlot();
-						equippable.set("slot", new CString(slot.name(), t), t);
-						String asset = equippableComponent.getAssetId();
-						if(asset != null) {
-							equippable.set("asset", new CString(asset, t), t);
-						}
-						String cameraOverlay = equippableComponent.getCameraOverlay();
-						if(cameraOverlay != null) {
-							equippable.set("overlay", new CString(cameraOverlay, t), t);
-						}
-						Collection<MCEntityType> allowedEntities = equippableComponent.getAllowedEntities();
-						if(allowedEntities != null) {
-							CArray entities = new CArray(t);
-							for(MCEntityType type : allowedEntities) {
-								entities.push(new CString(type.name(), t), t);
-							}
-							equippable.set("entities", entities, t);
-						}
-						String sound = equippableComponent.getEquipSound();
-						if(sound != null) {
-							equippable.set("sound", new CString(sound, t), t);
-						}
-						equippable.set("dispensable", CBoolean.get(equippableComponent.isDispensable()), t);
-						equippable.set("swappable", CBoolean.get(equippableComponent.isSwappable()), t);
-						equippable.set("damageable", CBoolean.get(equippableComponent.isDamageOnHurt()), t);
-						if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_21_5)) {
-							equippable.set("interactable", CBoolean.get(equippableComponent.isEquipOnInteract()), t);
-						}
-						ma.set("equippable", equippable, t);
 					}
 				}
 
@@ -643,23 +584,8 @@ public class ObjectGenerator {
 			// Specific ItemMeta
 			if(meta instanceof MCBlockStateMeta) {
 				MCBlockState bs = ((MCBlockStateMeta) meta).getBlockState(true);
-				if(bs instanceof MCBanner) {
-					// This is a shield that may or may not have a banner attached, but if we get the BlockState when
-					// no banner exists, it gives us a default one. By first checking hasBlockState(),
-					// we can ensure we don't populate this meta array with the default banner data.
-					if(((MCBlockStateMeta) meta).hasBlockState()) {
-						MCBanner banner = (MCBanner) bs;
-						ma.set("basecolor", banner.getBaseColor().name(), t);
-						CArray patterns = new CArray(t, banner.numberOfPatterns());
-						for(MCPattern p : banner.getPatterns()) {
-							CArray pattern = CArray.GetAssociativeArray(t);
-							pattern.set("shape", new CString(p.getShape().toString(), t), t);
-							pattern.set("color", new CString(p.getColor().toString(), t), t);
-							patterns.push(pattern, t);
-						}
-						ma.set("patterns", patterns, t);
-					}
-				} else if(bs instanceof MCCreatureSpawner) {
+				// shields: base_color and banner_patterns are vanilla component keys
+				if(bs instanceof MCCreatureSpawner) {
 					MCCreatureSpawner mccs = (MCCreatureSpawner) bs;
 					MCEntityType type = mccs.getSpawnedType();
 					if(type == null) {
@@ -768,18 +694,6 @@ public class ObjectGenerator {
 				} else if(bs instanceof MCBeehive beehive) {
 					ma.set("beecount", new CInt(beehive.getEntityCount(), t), t);
 				}
-			} else if(meta instanceof MCArmorMeta armorMeta) { // Must be before MCLeatherArmorMeta
-				if(armorMeta.hasTrim()) {
-					CArray trim = CArray.GetAssociativeArray(t);
-					trim.set("material", armorMeta.getTrimMaterial().name());
-					trim.set("pattern", armorMeta.getTrimPattern().name());
-					ma.set("trim", trim, t);
-				} else {
-					ma.set("trim", CNull.NULL, t);
-				}
-				if(armorMeta instanceof MCColorableArmorMeta) {
-					ma.set("color", color(((MCColorableArmorMeta) armorMeta).getColor(), t), t);
-				}
 			} else if(meta instanceof MCFireworkEffectMeta) {
 				MCFireworkEffectMeta mcfem = (MCFireworkEffectMeta) meta;
 				MCFireworkEffect effect = mcfem.getEffect();
@@ -798,9 +712,6 @@ public class ObjectGenerator {
 				}
 				firework.set("effects", fe, t);
 				ma.set("firework", firework, t);
-			} else if(meta instanceof MCLeatherArmorMeta) {
-				CArray color = color(((MCLeatherArmorMeta) meta).getColor(), t);
-				ma.set("color", color, t);
 			} else if(meta instanceof MCBookMeta bookMeta) {
 				if(material.getAbstracted() == MCVanillaMaterial.WRITTEN_BOOK) {
 					Construct title;
@@ -864,22 +775,6 @@ public class ObjectGenerator {
 						ma.set("owneruuid", CNull.NULL, t);
 					}
 				}
-				if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_19_3)) {
-					String sound = ((MCSkullMeta) meta).getNoteBlockSound();
-					if(sound == null) {
-						ma.set("noteblocksound", CNull.NULL, t);
-					} else {
-						ma.set("noteblocksound", new CString(sound, t), t);
-					}
-				}
-			} else if(meta instanceof MCEnchantmentStorageMeta) {
-				Construct stored;
-				if(((MCEnchantmentStorageMeta) meta).hasStoredEnchants()) {
-					stored = enchants(((MCEnchantmentStorageMeta) meta).getStoredEnchants(), t);
-				} else {
-					stored = CNull.NULL;
-				}
-				ma.set("stored", stored, t);
 			} else if(meta instanceof MCPotionMeta) {
 				MCPotionMeta potionmeta = (MCPotionMeta) meta;
 				CArray effects = potions(potionmeta.getCustomEffects(), t);
@@ -905,16 +800,6 @@ public class ObjectGenerator {
 			} else if(meta instanceof MCSuspiciousStewMeta susstew) {
 				CArray effects = potions(susstew.getCustomEffects(), t);
 				ma.set("potions", effects, t);
-			} else if(meta instanceof MCBannerMeta) {
-				MCBannerMeta bannermeta = (MCBannerMeta) meta;
-				CArray patterns = new CArray(t, bannermeta.numberOfPatterns());
-				for(MCPattern p : bannermeta.getPatterns()) {
-					CArray pattern = CArray.GetAssociativeArray(t);
-					pattern.set("shape", new CString(p.getShape().toString(), t), t);
-					pattern.set("color", new CString(p.getColor().toString(), t), t);
-					patterns.push(pattern, t);
-				}
-				ma.set("patterns", patterns, t);
 			} else if(meta instanceof MCMapMeta) {
 				MCMapMeta mm = ((MCMapMeta) meta);
 				if(Static.getServer().getMinecraftVersion().lt(MCVersion.MC26_3)) {
@@ -924,22 +809,6 @@ public class ObjectGenerator {
 					} else {
 						ma.set("color", color(mapcolor, t), t);
 					}
-				}
-				if(mm.hasMapId()) {
-					ma.set("mapid", new CInt(mm.getMapId(), t), t);
-				} else {
-					ma.set("mapid", CNull.NULL, t);
-				}
-			} else if(meta instanceof MCTropicalFishBucketMeta) {
-				MCTropicalFishBucketMeta fm = (MCTropicalFishBucketMeta) meta;
-				if(fm.hasVariant()) {
-					ma.set("fishcolor", new CString(fm.getBodyColor().name(), t), t);
-					ma.set("fishpatterncolor", new CString(fm.getPatternColor().name(), t), t);
-					ma.set("fishpattern", new CString(fm.getPattern().name(), t), t);
-				} else {
-					ma.set("fishcolor", CNull.NULL, t);
-					ma.set("fishpatterncolor", CNull.NULL, t);
-					ma.set("fishpattern", CNull.NULL, t);
 				}
 			} else if(meta instanceof MCCrossbowMeta) {
 				MCCrossbowMeta cbm = (MCCrossbowMeta) meta;
@@ -968,8 +837,6 @@ public class ObjectGenerator {
 					arrayItems.push(ObjectGenerator.GetGenerator().item(item, t), t);
 				}
 				ma.set("items", arrayItems, t);
-			} else if(meta instanceof MCAxolotlBucketMeta) {
-				ma.set("variant", ((MCAxolotlBucketMeta) meta).getAxolotlType().name());
 			} else if(meta instanceof MCMusicInstrumentMeta) {
 				String instrumentKey = ((MCMusicInstrumentMeta) meta).getInstrument();
 				if(instrumentKey == null) {
@@ -987,20 +854,12 @@ public class ObjectGenerator {
 				} else {
 					ma.set("recipes", CNull.NULL, t);
 				}
-			} else if(meta instanceof MCOminousBottleMeta ominousBottleMeta) {
-				if(ominousBottleMeta.hasAmplifier()) {
-					ma.set("ominousamplifier", new CInt(ominousBottleMeta.getAmplifier(), t), t);
-				} else {
-					ma.set("ominousamplifier", CNull.NULL, t);
-				}
 			}
 
-			// vanilla data components by their vanilla name, next to the old keys
+			// vanilla data components by their vanilla name (no meta key above has a vanilla component name)
 			CArray vanilla = is.getVanillaComponents(t);
 			for(String key : vanilla.stringKeySet()) {
-				if(!ma.containsKey(key)) {
-					ma.set(key, vanilla.get(key, t), t);
-				}
+				ma.set(key, vanilla.get(key, t), t);
 			}
 			return ma;
 		}
@@ -1031,13 +890,8 @@ public class ObjectGenerator {
 			if(!ma.isAssociative()) {
 				return meta;
 			}
+			checkRemovedItemMetaKeys(ma, meta, t);
 			try {
-				if(ma.containsKey("display")) {
-					Mixed dni = ma.get("display", t);
-					if(!(dni instanceof CNull)) {
-						meta.setDisplayName(dni.val());
-					}
-				}
 				if(ma.containsKey("lore")) {
 					Mixed li = ma.get("lore", t);
 					if(li instanceof CNull) {
@@ -1057,41 +911,6 @@ public class ObjectGenerator {
 						throw new CREFormatException("Lore was expected to be an array or a string.", t);
 					}
 				}
-				if(ma.containsKey("enchants")) {
-					Mixed enchants = ma.get("enchants", t);
-					if(enchants.isInstanceOf(CArray.TYPE)) {
-						for(Map.Entry<MCEnchantment, Integer> ench : enchants((CArray) enchants, t).entrySet()) {
-							meta.addEnchant(ench.getKey(), ench.getValue(), true);
-						}
-					} else {
-						throw new CREFormatException("Enchants field was expected to be an array of Enchantment arrays", t);
-					}
-				}
-				if(ma.containsKey("repair")) {
-					Mixed r = ma.get("repair", t);
-					if(!(r instanceof CNull)) {
-						meta.setRepairCost(ArgumentValidation.getInt32(r, t));
-					}
-				}
-				if(ma.containsKey("model")) {
-					Mixed m = ma.get("model", t);
-					if(!(m instanceof CNull)) {
-						meta.setCustomModelData(ArgumentValidation.getInt32(m, t));
-					}
-				}
-				if(ma.containsKey("flags")) {
-					Mixed flags = ma.get("flags", t);
-					if(flags.isInstanceOf(CArray.TYPE)) {
-						CArray flagArray = (CArray) flags;
-						for(int i = 0; i < flagArray.size(); i++) {
-							Mixed flag = flagArray.get(i, t);
-							meta.addItemFlags(MCItemFlag.valueOf(flag.val().toUpperCase()));
-						}
-					} else {
-						throw new CREFormatException("Itemflags was expected to be an array of flags.", t);
-					}
-				}
-
 				if(ma.containsKey("modifiers")) {
 					Mixed modifiers = ma.get("modifiers", t);
 					if(modifiers instanceof CNull) {
@@ -1120,88 +939,7 @@ public class ObjectGenerator {
 					}
 				}
 
-				if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_20_6)) {
-					// Item data components
-					if(ma.containsKey("maxstacksize")) {
-						Mixed maxstacksize = ma.get("maxstacksize", t);
-						if(maxstacksize instanceof CNull) {
-							// not yet supported
-						} else {
-							meta.setMaxStackSize(ArgumentValidation.getInt32(maxstacksize, t));
-						}
-					}
-					if(ma.containsKey("glint")) {
-						Mixed glint = ma.get("glint", t);
-						if(glint instanceof CNull) {
-							// not yet supported
-						} else {
-							meta.setEnchantmentGlintOverride(ArgumentValidation.getBooleanObject(glint, t));
-						}
-					}
-					if(ma.containsKey("maxdamage")) {
-						Mixed maxdamage = ma.get("maxdamage", t);
-						if(maxdamage instanceof CNull) {
-							// not yet supported
-						} else {
-							meta.setMaxDamage(ArgumentValidation.getInt32(maxdamage, t));
-						}
-					}
-					if(ma.containsKey("rarity")) {
-						Mixed rarity = ma.get("rarity", t);
-						if(rarity instanceof CNull) {
-							// not yet supported
-						} else {
-							try {
-								meta.setRarity(MCItemRarity.valueOf(rarity.val()));
-							} catch (IllegalArgumentException ex) {
-								throw new CREFormatException("Rarity does not exist: " + rarity.val(), t);
-							}
-						}
-					}
-					if(ma.containsKey("food")) {
-						Mixed mixedFood = ma.get("food", t);
-						if(mixedFood instanceof CNull) {
-							// not supported yet
-						} else if(mixedFood.isInstanceOf(CArray.TYPE)) {
-							CArray foodArray = (CArray) mixedFood;
-							if(!foodArray.isAssociative()) {
-								throw new CREFormatException("Food array must be associative.", t);
-							}
-							MCFoodComponent food = meta.getFood();
-							if(foodArray.containsKey("nutrition")) {
-								food.setNutrition(ArgumentValidation.getInt32(foodArray.get("nutrition", t), t));
-							}
-							if(foodArray.containsKey("saturation")) {
-								food.setSaturation(ArgumentValidation.getDouble32(foodArray.get("saturation", t), t));
-							}
-							if(foodArray.containsKey("always")) {
-								food.setCanAlwaysEat(ArgumentValidation.getBooleanObject(foodArray.get("always", t), t));
-							}
-							meta.setFood(food);
-						} else {
-							throw new CREFormatException("Expected food to be an associative array.", t);
-						}
-					}
-				}
-				if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_21)) {
-					if(ma.containsKey("jukeboxsong")) {
-						Mixed playable = ma.get("jukeboxsong", t);
-						if(playable instanceof CNull) {
-							// not yet supported
-						} else {
-							meta.setJukeboxPlayable(playable.val());
-						}
-					}
-				}
 				if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_21_3)) {
-					if(ma.containsKey("enchantability")) {
-						Mixed enchantability = ma.get("enchantability", t);
-						if(enchantability instanceof CNull) {
-							// not yet supported
-						} else {
-							meta.setEnchantable(ArgumentValidation.getInt32(enchantability, t));
-						}
-					}
 					if(ma.containsKey("glider")) {
 						Mixed glider = ma.get("glider", t);
 						if(glider instanceof CNull) {
@@ -1216,118 +954,6 @@ public class ObjectGenerator {
 							// not yet supported
 						} else {
 							meta.setUseRemainder(item(remainder, t));
-						}
-					}
-					if(ma.containsKey("cooldown")) {
-						Mixed mixedCooldown =  ma.get("cooldown", t);
-						if(mixedCooldown instanceof CNull) {
-							// not yet supported
-						} else if(mixedCooldown.isInstanceOf(CArray.TYPE)) {
-							CArray cooldownArray = (CArray) mixedCooldown;
-							if(!cooldownArray.isAssociative()) {
-								throw new CREFormatException("Cooldown array must be associative.", t);
-							}
-							MCCooldownComponent cooldown = meta.getUseCooldown();
-							if(cooldownArray.containsKey("seconds")) {
-								cooldown.setSeconds(ArgumentValidation.getDouble32(cooldownArray.get("seconds", t), t));
-							}
-							if(cooldownArray.containsKey("group")) {
-								Mixed group = cooldownArray.get("group", t);
-								if(!(group instanceof CNull)) {
-									cooldown.setCooldownGroup(group.val());
-								}
-							}
-							meta.setUseCooldown(cooldown);
-						} else {
-							throw new CREFormatException("Expected an array for item cooldown.", t);
-						}
-					}
-					if(ma.containsKey("itemmodel")) {
-						Mixed itemmodel = ma.get("itemmodel", t);
-						if(itemmodel instanceof CNull) {
-							// not yet supported
-						} else {
-							meta.setItemModel(itemmodel.val());
-						}
-					}
-					if(ma.containsKey("tooltipstyle")) {
-						Mixed tooltipstyle = ma.get("tooltipstyle", t);
-						if(tooltipstyle instanceof CNull) {
-							// not yet supported
-						} else {
-							meta.setTooltipStyle(tooltipstyle.val());
-						}
-					}
-					if(ma.containsKey("equippable")) {
-						Mixed equippableMixed = ma.get("equippable", t);
-						if(equippableMixed instanceof CNull) {
-							// not yet supported
-						} else if(equippableMixed.isInstanceOf(CArray.TYPE)) {
-							CArray equippableArray = (CArray) equippableMixed;
-							if(!equippableArray.isAssociative()) {
-								throw new CREFormatException("Equippable array must be associative.", t);
-							}
-							MCEquippableComponent equippable = meta.getEquippable();
-							try {
-								String slotName = equippableArray.get("slot", t).val().toUpperCase();
-								equippable.setSlot(MCEquipmentSlot.valueOf(slotName));
-							} catch (IllegalArgumentException ex) {
-								throw new CREFormatException("Not a valid equipment slot: "
-										+ equippableArray.get("slot", t).val(), t);
-							}
-							if(equippableArray.containsKey("entities")) {
-								Mixed entitiesMixed = equippableArray.get("entities", t);
-								if(entitiesMixed instanceof CNull) {
-									// ignored
-								} else if(entitiesMixed.isInstanceOf(CArray.TYPE)) {
-									CArray entitiesArray = (CArray) entitiesMixed;
-									if(entitiesArray.isAssociative()) {
-										throw new CREFormatException("Allowed entities array must not be associative.", t);
-									}
-									Collection<MCEntityType> allowedEntities = new ArrayList<>();
-									for(Mixed type : entitiesArray) {
-										allowedEntities.add(MCEntityType.valueOf(type.val()));
-									}
-									equippable.setAllowedEntities(allowedEntities);
-								}
-							}
-							if(equippableArray.containsKey("overlay")) {
-								Mixed cameraOverlayMixed = equippableArray.get("overlay", t);
-								if(!(cameraOverlayMixed instanceof CNull)) {
-									equippable.setCameraOverlay(cameraOverlayMixed.val());
-								}
-							}
-							if(equippableArray.containsKey("damageable")) {
-								equippable.setDamageOnHurt(ArgumentValidation.getBooleanObject(
-										equippableArray.get("damageable", t), t));
-							}
-							if(equippableArray.containsKey("dispensable")) {
-								equippable.setDispensable(ArgumentValidation.getBooleanObject(
-										equippableArray.get("dispensable", t), t));
-							}
-							if(equippableArray.containsKey("asset")) {
-								Mixed assetMixed = equippableArray.get("asset", t);
-								if(!(assetMixed instanceof CNull)) {
-									equippable.setAssetId(assetMixed.val());
-								}
-							}
-							if(equippableArray.containsKey("sound")) {
-								Mixed soundMixed = equippableArray.get("sound", t);
-								if(!(soundMixed instanceof CNull)) {
-									equippable.setEquipSound(soundMixed.val());
-								}
-							}
-							if(equippableArray.containsKey("swappable")) {
-								equippable.setSwappable(ArgumentValidation.getBooleanObject(equippableArray.get("swappable", t), t));
-							}
-							if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_21_5)) {
-								if(equippableArray.containsKey("interactable")) {
-									equippable.setEquipOnInteract(ArgumentValidation.getBooleanObject(equippableArray.get("interactable", t), t));
-								}
-							}
-							meta.setEquippable(equippable);
-						} else {
-							throw new CREFormatException("Expected an array for item equippable component.", t);
 						}
 					}
 				}
@@ -1353,42 +979,7 @@ public class ObjectGenerator {
 				if(meta instanceof MCBlockStateMeta) {
 					MCBlockStateMeta bsm = (MCBlockStateMeta) meta;
 					MCBlockState bs = bsm.getBlockState();
-					if(bs instanceof MCBanner) {
-						MCBanner banner = (MCBanner) bs;
-						if(ma.containsKey("basecolor")) {
-							String baseString = ma.get("basecolor", t).val().toUpperCase();
-							try {
-								banner.setBaseColor(MCDyeColor.valueOf(baseString));
-							} catch (IllegalArgumentException ex) {
-								if(baseString.equals("SILVER")) {
-									// convert old DyeColor
-									banner.setBaseColor(MCDyeColor.LIGHT_GRAY);
-								} else {
-									throw ex;
-								}
-							}
-							if(ma.containsKey("patterns")) {
-								CArray array = ArgumentValidation.getArray(ma.get("patterns", t), t);
-								for(String key : array.stringKeySet()) {
-									CArray pattern = ArgumentValidation.getArray(array.get(key, t), t);
-									MCPatternShape shape = MCPatternShape.valueOf(pattern.get("shape", t).val().toUpperCase());
-									String color = pattern.get("color", t).val().toUpperCase();
-									try {
-										MCDyeColor dyecolor = MCDyeColor.valueOf(color);
-										banner.addPattern(StaticLayer.GetConvertor().GetPattern(dyecolor, shape));
-									} catch (IllegalArgumentException ex) {
-										if(color.equals("SILVER")) {
-											// convert old DyeColor
-											banner.addPattern(StaticLayer.GetConvertor().GetPattern(MCDyeColor.LIGHT_GRAY, shape));
-										} else {
-											throw ex;
-										}
-									}
-								}
-							}
-							bsm.setBlockState(banner);
-						}
-					} else if(bs instanceof MCCreatureSpawner) {
+					if(bs instanceof MCCreatureSpawner) {
 						MCCreatureSpawner mccs = (MCCreatureSpawner) bs;
 						if(ma.containsKey("spawntype")) {
 							Mixed m = ma.get("spawntype", t);
@@ -1590,35 +1181,6 @@ public class ObjectGenerator {
 						}
 						bsm.setBlockState(bs);
 					}
-				} else if(meta instanceof MCArmorMeta armorMeta) { // Must be before MCLeatherArmorMeta
-					if(ma.containsKey("trim")) {
-						Mixed mtrim = ma.get("trim", t);
-						if(mtrim instanceof CNull) {
-							// nothing
-						} else if(mtrim.isInstanceOf(CArray.TYPE)) {
-							CArray trim = (CArray) mtrim;
-							if(!trim.isAssociative()) {
-								throw new CREFormatException("Expected associative array for armor trim meta.", t);
-							}
-							MCTrimPattern pattern = MCTrimPattern.valueOf(trim.get("pattern", t).val());
-							MCTrimMaterial material = MCTrimMaterial.valueOf(trim.get("material", t).val());
-							armorMeta.setTrim(pattern, material);
-						} else {
-							throw new CREFormatException("Expected an array or null for armor trim meta.", t);
-						}
-					}
-					if(armorMeta instanceof MCColorableArmorMeta) {
-						if(ma.containsKey("color")) {
-							Mixed ci = ma.get("color", t);
-							if(ci instanceof CNull) {
-								//nothing
-							} else if(ci.isInstanceOf(CArray.TYPE)) {
-								((MCColorableArmorMeta) armorMeta).setColor(color((CArray) ci, t));
-							} else {
-								throw new CREFormatException("Color was expected to be an array.", t);
-							}
-						}
-					}
 				} else if(meta instanceof MCFireworkEffectMeta) {
 					MCFireworkEffectMeta femeta = (MCFireworkEffectMeta) meta;
 					if(ma.containsKey("effect")) {
@@ -1658,17 +1220,6 @@ public class ObjectGenerator {
 							}
 						} else {
 							throw new CREFormatException("Firework was expected to be an array.", t);
-						}
-					}
-				} else if(meta instanceof MCLeatherArmorMeta) {
-					if(ma.containsKey("color")) {
-						Mixed ci = ma.get("color", t);
-						if(ci instanceof CNull) {
-							//nothing
-						} else if(ci.isInstanceOf(CArray.TYPE)) {
-							((MCLeatherArmorMeta) meta).setColor(color((CArray) ci, t));
-						} else {
-							throw new CREFormatException("Color was expected to be an array.", t);
 						}
 					}
 				} else if(meta instanceof MCBookMeta bookMeta) {
@@ -1744,27 +1295,6 @@ public class ObjectGenerator {
 							}
 						}
 					}
-					if(Static.getServer().getMinecraftVersion().gte(MCVersion.MC1_19_3)) {
-						if(ma.containsKey("noteblocksound")) {
-							Mixed sound = ma.get("noteblocksound", t);
-							if(!(sound instanceof CNull)) {
-								((MCSkullMeta) meta).setNoteBlockSound(sound.val());
-							}
-						}
-					}
-				} else if(meta instanceof MCEnchantmentStorageMeta) {
-					if(ma.containsKey("stored")) {
-						Mixed stored = ma.get("stored", t);
-						if(stored instanceof CNull) {
-							//Still doing nothing
-						} else if(stored.isInstanceOf(CArray.TYPE)) {
-							for(Map.Entry<MCEnchantment, Integer> ench : enchants((CArray) stored, t).entrySet()) {
-								((MCEnchantmentStorageMeta) meta).addStoredEnchant(ench.getKey(), ench.getValue(), true);
-							}
-						} else {
-							throw new CREFormatException("Stored field was expected to be an array of Enchantment arrays", t);
-						}
-					}
 				} else if(meta instanceof MCPotionMeta) {
 					if(ma.containsKey("potions")) {
 						Mixed effects = ma.get("potions", t);
@@ -1812,26 +1342,6 @@ public class ObjectGenerator {
 							throw new CREFormatException("Expected an array of potion arrays.", t);
 						}
 					}
-				} else if(meta instanceof MCBannerMeta) {
-					if(ma.containsKey("patterns")) {
-						CArray array = ArgumentValidation.getArray(ma.get("patterns", t), t);
-						for(String key : array.stringKeySet()) {
-							CArray pattern = ArgumentValidation.getArray(array.get(key, t), t);
-							MCPatternShape shape = MCPatternShape.valueOf(pattern.get("shape", t).val().toUpperCase());
-							String color = pattern.get("color", t).val().toUpperCase();
-							try {
-								MCDyeColor dyecolor = MCDyeColor.valueOf(color);
-								((MCBannerMeta) meta).addPattern(StaticLayer.GetConvertor().GetPattern(dyecolor, shape));
-							} catch (IllegalArgumentException ex) {
-								if(color.equals("SILVER")) {
-									// convert old DyeColor
-									((MCBannerMeta) meta).addPattern(StaticLayer.GetConvertor().GetPattern(MCDyeColor.LIGHT_GRAY, shape));
-								} else {
-									throw ex;
-								}
-							}
-						}
-					}
 				} else if(meta instanceof MCMapMeta) {
 					if(ma.containsKey("color")) {
 						Mixed ci = ma.get("color", t);
@@ -1839,34 +1349,6 @@ public class ObjectGenerator {
 							((MCMapMeta) meta).setColor(color((CArray) ci, t));
 						} else if(!(ci instanceof CNull)) {
 							throw new CREFormatException("Color was expected to be an array.", t);
-						}
-					}
-					if(ma.containsKey("mapid")) {
-						Mixed cid = ma.get("mapid", t);
-						if(!(cid instanceof CNull)) {
-							((MCMapMeta) meta).setMapId(ArgumentValidation.getInt32(cid, t));
-						}
-					}
-				} else if(meta instanceof MCTropicalFishBucketMeta) {
-					if(ma.containsKey("fishpatterncolor")) {
-						Mixed patterncolor = ma.get("fishpatterncolor", t);
-						if(!(patterncolor instanceof CNull)) {
-							MCDyeColor color = MCDyeColor.valueOf(patterncolor.val().toUpperCase());
-							((MCTropicalFishBucketMeta) meta).setPatternColor(color);
-						}
-					}
-					if(ma.containsKey("fishcolor")) {
-						Mixed fishcolor = ma.get("fishcolor", t);
-						if(!(fishcolor instanceof CNull)) {
-							MCDyeColor color = MCDyeColor.valueOf(fishcolor.val().toUpperCase());
-							((MCTropicalFishBucketMeta) meta).setBodyColor(color);
-						}
-					}
-					if(ma.containsKey("fishpattern")) {
-						Mixed pa = ma.get("fishpattern", t);
-						if(!(pa instanceof CNull)) {
-							MCTropicalFish.MCPattern pattern = MCTropicalFish.MCPattern.valueOf(pa.val().toUpperCase());
-							((MCTropicalFishBucketMeta) meta).setPattern(pattern);
 						}
 					}
 				} else if(meta instanceof MCCrossbowMeta) {
@@ -1907,13 +1389,6 @@ public class ObjectGenerator {
 							throw new CREFormatException("Items was expected to be an array or null.", t);
 						}
 					}
-				} else if(meta instanceof MCAxolotlBucketMeta) {
-					if(ma.containsKey("variant")) {
-						Mixed value = ma.get("variant", t);
-						if(!(value instanceof CNull)) {
-							((MCAxolotlBucketMeta) meta).setAxolotlType(MCAxolotlType.valueOf(value.val().toUpperCase()));
-						}
-					}
 				} else if(meta instanceof MCMusicInstrumentMeta) {
 					if(ma.containsKey("instrument")) {
 						Mixed value = ma.get("instrument", t);
@@ -1933,13 +1408,6 @@ public class ObjectGenerator {
 							knowledgeBookMeta.setRecipes(keys);
 						} else if(!(value instanceof CNull)) {
 							throw new CREFormatException("Expected array or null for recipes but got " + value.val(), t);
-						}
-					}
-				} else if(meta instanceof MCOminousBottleMeta) {
-					if(ma.containsKey("ominousamplifier")) {
-						Mixed value = ma.get("ominousamplifier", t);
-						if(!(value instanceof CNull)) {
-							((MCOminousBottleMeta) meta).setAmplifier(ArgumentValidation.getInt32(value, t));
 						}
 					}
 				}

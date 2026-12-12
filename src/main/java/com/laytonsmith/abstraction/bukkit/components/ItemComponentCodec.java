@@ -35,7 +35,6 @@ public final class ItemComponentCodec<T> {
 	private final Reader<T> reader;
 	private final Writer<T> writer;
 	private volatile DataComponentType type;
-	private String oldKey;
 
 	/**
 	 * A component with a value.
@@ -71,17 +70,6 @@ public final class ItemComponentCodec<T> {
 
 	public boolean isValued() {
 		return valueClass != null;
-	}
-
-	/**
-	 * @return The old CommandHelper meta key that holds the same component in its own format, or null
-	 */
-	public String getOldKey() {
-		return oldKey;
-	}
-
-	void setOldKey(String oldKey) {
-		this.oldKey = oldKey;
 	}
 
 	/**

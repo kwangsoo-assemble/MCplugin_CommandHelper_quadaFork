@@ -729,10 +729,10 @@ public class InventoryManagement {
 		public ExampleScript[] examples() throws ConfigCompileException {
 			return new ExampleScript[]{
 				new ExampleScript("Demonstrates item name and meta matching.",
-					"phas_item(array('name': 'DIAMOND_SWORD', 'meta': array('display': 'The Slasher')))",
+					"phas_item(array('name': 'DIAMOND_SWORD', 'meta': array('custom_name': 'The Slasher')))",
 					"Returns how many diamond swords with the name 'The Slasher' that are in the player's inventory."),
 				new ExampleScript("Demonstrates plain item matching.",
-					"phas_item(array('name': 'DIAMOND', 'meta': array('display': null, 'lore': null)))",
+					"phas_item(array('name': 'DIAMOND', 'meta': array('custom_name': null, 'lore': null)))",
 					"Returns the number of diamonds the player has, provided that they have no display name or lore."),
 			};
 		}
@@ -852,14 +852,14 @@ public class InventoryManagement {
 		public ExampleScript[] examples() throws ConfigCompileException {
 			return new ExampleScript[]{
 				new ExampleScript("Demonstrates item name and meta matching.",
-						"pitem_slot(array('name': 'DIAMOND_SWORD', 'meta': array('display': 'The Slasher')))",
+						"pitem_slot(array('name': 'DIAMOND_SWORD', 'meta': array('custom_name': 'The Slasher')))",
 						"Returns an array of slot numbers of the player's inventory that contain a diamond sword"
 								+ " with the name 'The Slasher', regardless of the item's lore or enchantments."),
 				new ExampleScript("Demonstrates item quantity matching.",
 						"pitem_slot(player(), array('name': 'DIAMOND', 'qty': 8))",
 						"Returns an array of slot numbers that have one ore more diamonds. Ignores 'qty'."),
 				new ExampleScript("Demonstrates plain item matching.",
-						"pitem_slot(array('name': 'DIAMOND', 'meta': array('display': null, 'lore': null)))",
+						"pitem_slot(array('name': 'DIAMOND', 'meta': array('custom_name': null, 'lore': null)))",
 						"Returns an array of slots that contain diamonds, if they have no lore or display name."),
 			};
 		}
@@ -941,7 +941,7 @@ public class InventoryManagement {
 				is = Static.ParseItemNotation(null, args[itemOffset].val(), ArgumentValidation.getInt32(args[itemOffset + 1], t), t);
 				if(args.length > itemOffset + 2) {
 					is.setItemMeta(ObjectGenerator.GetGenerator().itemMeta(args[itemOffset + 2], is.getType(), t));
-					ObjectGenerator.GetGenerator().itemComponents(is, args[itemOffset + 2], null, t);
+					ObjectGenerator.GetGenerator().itemComponents(is, args[itemOffset + 2], t);
 				}
 			} else {
 				throw new CREInsufficientArgumentsException("Expecting a qty for string item format.", t);
@@ -1112,7 +1112,7 @@ public class InventoryManagement {
 		public ExampleScript[] examples() throws ConfigCompileException {
 			return new ExampleScript[]{
 				new ExampleScript("Demonstrates item name and meta matching.",
-					"ptake_item(array('name': 'DIAMOND_SWORD', 'meta': array('display': 'The Slasher')))",
+					"ptake_item(array('name': 'DIAMOND_SWORD', 'meta': array('custom_name': 'The Slasher')))",
 					"Removes one diamond sword with the name 'The Slasher' from the player's inventory."
 							+ " This removes the item regardless of lore or enchantments."),
 				new ExampleScript("Demonstrates item quantity matching.",
@@ -1120,7 +1120,7 @@ public class InventoryManagement {
 					"Removes up to eight diamonds from a player's inventory and returns how many."
 							+ " This removes the item even if it has a different display name."),
 				new ExampleScript("Demonstrates plain item matching.",
-					"ptake_item(array('name': 'DIAMOND', 'meta': array('display': null, 'lore': null)))",
+					"ptake_item(array('name': 'DIAMOND', 'meta': array('custom_name': null, 'lore': null)))",
 					"This will remove one diamond, provided that the diamond has no display name or lore."),
 			};
 		}
@@ -1202,7 +1202,7 @@ public class InventoryManagement {
 				is = Static.ParseItemNotation(null, args[itemOffset].val(), ArgumentValidation.getInt32(args[itemOffset + 1], t), t);
 				if(args.length > itemOffset + 2) {
 					is.setItemMeta(ObjectGenerator.GetGenerator().itemMeta(args[itemOffset + 2], is.getType(), t));
-					ObjectGenerator.GetGenerator().itemComponents(is, args[itemOffset + 2], null, t);
+					ObjectGenerator.GetGenerator().itemComponents(is, args[itemOffset + 2], t);
 				}
 			}
 
@@ -1369,7 +1369,7 @@ public class InventoryManagement {
 		public ExampleScript[] examples() throws ConfigCompileException {
 			return new ExampleScript[]{
 				new ExampleScript("Demonstrates item name and meta matching.",
-					"ptake_enderchest_item(array('name': 'DIAMOND_SWORD', 'meta': array('display': 'The Slasher')))",
+					"ptake_enderchest_item(array('name': 'DIAMOND_SWORD', 'meta': array('custom_name': 'The Slasher')))",
 					"Removes one diamond sword with the name 'The Slasher' from the player's enderchest."
 							+ " This removes the item regardless of lore or enchantments."),
 				new ExampleScript("Demonstrates item quantity matching.",
@@ -1377,7 +1377,7 @@ public class InventoryManagement {
 					"Removes up to eight diamonds from a player's enderchest and returns how many."
 							+ " This removes the item even if it has a different display name."),
 				new ExampleScript("Demonstrates plain item matching.",
-					"ptake_enderchest_item(array('name': 'DIAMOND', 'meta': array('display': null, 'lore': null)))",
+					"ptake_enderchest_item(array('name': 'DIAMOND', 'meta': array('custom_name': null, 'lore': null)))",
 					"This will remove one diamond, provided that the diamond has no display name or lore."),
 			};
 		}
@@ -2223,7 +2223,7 @@ public class InventoryManagement {
 				is = Static.ParseItemNotation(this.getName(), args[1].val(), ArgumentValidation.getInt32(args[2], t), t);
 				if(args.length == 4) {
 					is.setItemMeta(ObjectGenerator.GetGenerator().itemMeta(args[3], is.getType(), t));
-					ObjectGenerator.GetGenerator().itemComponents(is, args[3], null, t);
+					ObjectGenerator.GetGenerator().itemComponents(is, args[3], t);
 				}
 			}
 
@@ -2365,7 +2365,7 @@ public class InventoryManagement {
 		public ExampleScript[] examples() throws ConfigCompileException {
 			return new ExampleScript[]{
 				new ExampleScript("Demonstrates item name and meta matching.",
-					"take_from_inventory(puuid(), array('name': 'DIAMOND_SWORD', 'meta': array('display': 'Slasher')))",
+					"take_from_inventory(puuid(), array('name': 'DIAMOND_SWORD', 'meta': array('custom_name': 'Slasher')))",
 					"Removes one diamond sword with the name 'Slasher' from the player's inventory."
 							+ " This removes the item regardless of lore or enchantments."),
 				new ExampleScript("Demonstrates item quantity matching.",
@@ -2373,7 +2373,7 @@ public class InventoryManagement {
 					"Removes up to eight diamonds from an inventory at a storage block location and returns how many."
 							+ " This removes the item even if it has a different display name."),
 				new ExampleScript("Demonstrates plain item matching.",
-					"take_from_inventory(@uuid, array('name': 'DIAMOND', 'meta': array('display': null, 'lore': null)))",
+					"take_from_inventory(@uuid, array('name': 'DIAMOND', 'meta': array('custom_name': null, 'lore': null)))",
 					"This will remove 1 diamond from an entity, provided that the diamond has no display name or lore"),
 			};
 		}
@@ -2986,7 +2986,8 @@ public class InventoryManagement {
 	}
 
 	private static final String ITEM_MATCHING = " ---- The item array also serves as a map for what to compare."
-			+ " If included in the array, the values for the keys \"display\", \"lore\", \"enchants\", and \"model\""
+			+ " If included in the array, the values for the keys \"custom_name\", \"lore\", \"enchantments\", and"
+			+ " \"custom_model_data\""
 			+ " from the meta array, will be compared to the items in the inventory."
 			+ " More keys may be added in the future.";
 
@@ -3016,7 +3017,7 @@ public class InventoryManagement {
 				CArray metamap = (CArray) c;
 				MCItemMeta im = is.getItemMeta();
 				MCItemMeta iim = iis.getItemMeta();
-				if(metamap.containsKey("display")) {
+				if(metamap.containsKey("custom_name")) {
 					if(im.hasDisplayName()) {
 						if(!iim.hasDisplayName() || !im.getDisplayName().equals(iim.getDisplayName())) {
 							return false;
@@ -3028,12 +3029,18 @@ public class InventoryManagement {
 				if(metamap.containsKey("lore") && im.hasLore() && !im.getLore().equals(iim.getLore())) {
 					return false;
 				}
-				if(metamap.containsKey("enchants") && !im.getEnchants().equals(iim.getEnchants())) {
+				if(metamap.containsKey("enchantments") && !im.getEnchants().equals(iim.getEnchants())) {
 					return false;
 				}
-				if(metamap.containsKey("model") && im.hasCustomModelData()
-						&& im.getCustomModelData() != iim.getCustomModelData()) {
-					return false;
+				if(metamap.containsKey("custom_model_data")) {
+					CArray want = is.getVanillaComponents(t);
+					if(want.containsKey("custom_model_data")) {
+						CArray have = iis.getVanillaComponents(t);
+						if(!have.containsKey("custom_model_data") || !want.get("custom_model_data", t).val()
+								.equals(have.get("custom_model_data", t).val())) {
+							return false;
+						}
+					}
 				}
 			}
 		}

@@ -10,38 +10,18 @@ However, in those cases CH functions can still safely create new items or be use
 See at the bottom for a list of unsupported fields. Supported fields or item types may have additional notes on limitations.
 
 ==== Common Fields ====
-These fields exist for all items with meta.
+These fields exist for all items with meta. The item name, custom model data, hidden tooltip parts, repair cost and
+enchantments are vanilla component fields (custom_name, custom_model_data, tooltip_display, repair_cost,
+enchantments): see below.
 {| class="wikitable"
 |-
 ! scope="col" width="12%" | Field
 ! scope="col" width="15%" | Type
 ! scope="col" width="73%" | Description
 |-
-! display
-| string
-| The display name seen when renamed in an anvil (or null).
-|-
 ! lore
 | array
 | A list of strings that is displayed when hovering the item (or null). As lines are plain text, they do not yet support some advanced text components, but color codes are supported.
-|-
-! model
-| int
-| Represents vanilla's CustomModelData tag for use with resource packs (or null). In 1.21.4+, this represents the first float in custom_model_data rounded down.
-|-
-! flags
-| array
-| Flags used to hide meta in the item tooltip: %ITEM_FLAGS%.
-|-
-! repair
-| int
-| The additional cost to repair or combine this item in an anvil.
-|-
-! enchants
-| associative array
-| The enchantments on this item.
-* '''&lt;enchantment_name&gt;''' : (associative array) The name of the enchantment as the key (e.g. "fire_aspect") An integer for the level can be used as the value instead of an array.
-** '''elevel''' : (int) The level of the enchantment.
 |-
 ! modifiers
 | array
@@ -71,42 +51,11 @@ These fields optionally exist for any item type.
 |-
 ! damage
 | int
-| The amount of damage on the durability of the item. 0 is undamaged. The max value is determined by the item type's default durability or "maxdamage" if set.
+| The amount of damage on the durability of the item. 0 is undamaged. The max value is determined by the item type's default durability or "max_damage" if set.
 |-
 ! unbreakable
 | boolean
 | If the item cannot be damaged when used. Also hides item durability bar. Field always exists if "damage" exists.
-|-
-! maxstacksize
-| int
-| Overrides the maximum quantity of items with identical meta that will stack. Must be from 1 to 99. (MC 1.20.6+)
-|-
-! maxdamage
-| int
-| Overrides the item's max durability. Value must be positive. (MC 1.20.6+)
-|-
-! glint
-| boolean
-| Overrides the item's enchantment glint state. (MC 1.20.6+)
-|-
-! rarity
-| string
-| Overrides the item's rarity, which affects the item name color. Can be COMMON (white), UNCOMMON (yellow), RARE (aqua), or EPIC (light purple). (MC 1.20.6+)
-|-
-! food
-| associative array
-| Overrides the consumable item's food stats. (MC 1.20.6+)
-* '''nutrition''' : (int) Food restored on the hunger bar when consumed. (default: 0)
-* '''saturation''' : (double) The amount of saturation that is increased when consumed. (default: 0.0)
-* '''always''' : (boolean) Whether the food can be consumed even if the hunger bar is full. (default: false)
-|-
-! jukeboxsong
-| string
-| Overrides the item's playable jukebox song. (MC 1.21+)
-|-
-! enchantability
-| int
-| Overrides the item's enchantability in an enchanting table. Value must be positive. Higher values allow applicable enchantments with higher costs to be picked. (MC 1.21.3+)
 |-
 ! glider
 | boolean
@@ -115,34 +64,6 @@ These fields optionally exist for any item type.
 ! remainder
 | associative array
 | Overrides the remaining item when the quantity of this item decreases after use. (e.g. a bucket after drinking a milk bucket) (MC 1.21.3+)
-|-
-! cooldown
-| associative array
-| Overrides the item's cooldown on use. The cooldown temporarily prevents any right-click actions for items of the same type or with the same cooldown group, if set. Not all item types activate cooldowns on use. (MC 1.21.3+)
-* '''seconds''' : (double) The number of seconds the cooldown lasts when the item is used. (default: 1.0)
-* '''group''' : (string) If this namespaced id is present, it shares cooldowns with items with the same cooldown group instead of by item type. (optional)
-|-
-! itemmodel
-| string
-| Overrides the item's model using a namespaced resource location. (/assets/&lt;namespace&gt;/items/&lt;id&gt;) (MC 1.21.3+)
-|-
-! tooltipstyle
-| string
-| Overrides the item's tooltip style using a namespaced resource location. (/assets/&lt;namespace&gt;/textures/gui/sprites/tooltip/&lt;id&gt;) (MC 1.21.3+)
-|-
-! equippable
-| associative array
-| Overrides the item's equippable component. Requires a slot. (MC 1.21.3+)
-* '''asset''' : (string) If this namespaced resource location is present, the equipment asset will be used to determine the model when the item is equipped. (assets/&lt;namespace&gt;/equipment/&lt;id&gt;.json)
-* '''damageable''' : (boolean) Whether the durability is damaged when the wearer is damaged. (defaults to true)
-* '''dispensable''' : (boolean) Whether the item can be equipped using a dispenser. (defaults to true)
-* '''entities''' : (array) If present, only the listed living entity types can equip this item. Entity tags cannot be set and are converted to an array of types when read.
-* '''overlay''' : (string) If this namespaced resource location is present, the texture will be used as a camera overlay when the item is equipped. (assets/&lt;namespace&gt;/textures/&lt;id&gt;)
-* '''slot''' : (string) The slot to put the item on. Can be %SLOTS%.
-* '''sound''' : (string) The namespaced id of the sound played when the item is equipped. (defaults to 'item.armor.equip_generic') New sound event definitions are not supported here.
-* '''swappable''' : (boolean) Whether the item can be equipped into the slot by right-clicking. (defaults to true)
-* '''interactable''' : (boolean) Whether the item can be equipped onto a valid entity by right-clicking them. (defaults to false) (MC 1.21.5+)
-The component fields "can_be_sheared" and "shearing_sound" are not yet supported.
 |}
 
 ==== Type Specific Fields ====
@@ -152,24 +73,9 @@ These fields only exist for specific item types.
 ! scope="col" width="14%" | Item Type
 ! scope="col" width="86%" | Meta
 |-
-! Armor
-|
-* '''trim''' : (associative array) Defines an armor trim. (MC 1.20+)
-** '''pattern''' : Pattern can be %TRIM_PATTERNS%.
-** '''material''' : Material can be %TRIM_MATERIALS%.
-|-
 ! AxolotlBucket
 |
-This field may erroneously return the default value on versions 1.21.5 - 26.1.2 due to a server API implementation bug.
-* '''variant''' : (string) The type of axolotl, one of %AXOLOTL_TYPES%. (MC 1.17+)
-The entity's custom name is derived from the item "display" string. All other axolotl data is not yet supported.
-|-
-! Banners
-|
-* '''patterns''' : (array) An array of pattern associative arrays for each layer.
-** (associative array)
-*** '''color''' : One of %DYE_COLORS%.
-*** '''shape''' : One of %PATTERN_SHAPES%.
+The type of axolotl is the vanilla field "axolotl_variant". The entity's custom name is derived from the item "custom_name" string. All other axolotl data is not yet supported.
 |-
 ! Bee Hives/Nests
 |
@@ -210,7 +116,7 @@ As pages are plain text, they do not yet support some advanced text components.
 ! CommandBlocks
 |
 * '''command''' : (string) The command set for this commandblock.
-* '''customname''' : (string) The name of this commandblock. (default: '@')
+* '''customname''' : (string) The name of this commandblock. (default: '@') This is not the item name "custom_name": it is the name of the command block stored in the item.
 The remaining tags are not yet supported.
 |-
 ! Compass
@@ -230,10 +136,6 @@ The remaining tags are not yet supported.
 ** '''left''' : (string)
 ** '''right''' : (string)
 * '''item''' : (associative array) An item array for the stack contained in the decorated pot, or null if empty. (MC 1.20.4+)
-|-
-! Enchanted Books
-|
-* '''stored''' : (associative array) An array of enchantments, in the same format as "enchants".
 |-
 ! Firework Star
 |
@@ -272,31 +174,18 @@ Custom instrument definitions featuring a different sound event, description, du
 |
 * '''recipes''' : (array) A list of namespaced recipe keys. (or null)
 |-
-! Leather Armor
-|
-* '''color''' : (associative array) An RGB color array for the dye in the leather armor.
-** '''r''' : (int) Red value ranging from 0 to 255
-** '''g''' : (int) Green value
-** '''b''' : (int) Blue value
-|-
 ! Filled Maps
 |
-* '''mapid''' : (int) The unique id for a map on the server.
 * '''color''' : (associative array) An RGB color array for the ink used on the map item. (removed in MC 26.3)
 ** '''r''' : (int) Red value ranging from 0 to 255
 ** '''g''' : (int) Green value
 ** '''b''' : (int) Blue value
-|-
-! Ominous Bottle
-|
-* '''ominousamplifier''' : (int) The bad omen potion effect amplifier for this ominous bottle. (0 - 4)
 |-
 ! Player Heads
 |
 * '''owner''' : (string) The user name. Can be null if there is no owner.
 * '''owneruuid''' : (string) The user UUID. Can be null if there is no owner.
 * '''texture''' : (string) The texture property value used for custom heads. This is a base64 encoded JSON object seen under the "Value" key in vanilla. It contains the skin texture URL among other things. Requires an owner. (Paper only)
-* '''noteblocksound''' : (string) The namespaced sound id played when player head is on top of a noteblock. (MC 1.19.3+)
 |-
 ! Potions
 |
@@ -322,11 +211,6 @@ Custom instrument definitions featuring a different sound event, description, du
 |
 * '''potions''' : (associative array) See potion meta.
 |-
-! Shields
-|
-* '''basecolor''' : (string) A color name, one of %DYE_COLORS%.
-* '''patterns''' : (array) See Banner "patterns".
-|-
 ! Signs
 |
 * '''signtext''' : (array) An array of 4 strings, one for each line of text on the front.
@@ -339,7 +223,7 @@ Custom instrument definitions featuring a different sound event, description, du
 |-
 ! Spawn Eggs
 |
-The entity's custom name is derived from the item "display" string. Additional data for the entity spawned is not supported.
+The entity's custom name is derived from the item "custom_name" string. Additional data for the entity spawned is not supported.
 |-
 ! Spawners
 |
@@ -355,33 +239,33 @@ Spawn potentials other than entity type is not yet supported.
 |-
 ! Tropical Fish Bucket
 |
-These fields can be null on versions 1.21.5 - 26.1.2 due to a server API implementation bug.
-* '''fishcolor''' : (string) The color of the fish, can be one of %DYE_COLORS%.
-* '''fishpatterncolor''' : (string) The color of the pattern on the fish.
-* '''fishpattern''' : (string) The pattern type on the fish, can be one of %FISH_PATTERNS%.
-The entity's custom name is derived from the item "display" string. All other tropical fish data is not yet supported.
+The fish is the vanilla fields "tropical_fish_pattern", "tropical_fish_base_color" and "tropical_fish_pattern_color". The entity's custom name is derived from the item "custom_name" string. All other tropical fish data is not yet supported.
 |}
 
 ==== Vanilla Component Fields ====
 These fields use the vanilla data component name (snake_case) and the vanilla shape of its value. They exist next to
-the old fields above, and only when the item sets (or removes) that component compared to its item type: components
+the fields above, and only when the item sets (or removes) that component compared to its item type: components
 an item type has by default are not listed. They can be used in any item array, in any function that reads or
 writes items.
-* When an old field and a vanilla field for the same component are both given, the vanilla field wins. On an existing
-item (set_itemmeta), a vanilla field that still has the value read before is skipped when its old field was changed,
-so read-modify-write of old fields keeps working. When copying a read array onto another item, change or remove the
-vanilla field together with its old field.
+* Old fields that held one of these components under another name were removed. Giving one throws a FormatException
+that names the vanilla field to use: display (custom_name), model (custom_model_data), flags (tooltip_display),
+enchants (enchantments), stored (stored_enchantments), repair (repair_cost), itemmodel (item_model), tooltipstyle
+(tooltip_style), maxstacksize (max_stack_size), maxdamage (max_damage), glint (enchantment_glint_override),
+enchantability (enchantable), cooldown (use_cooldown), jukeboxsong (jukebox_playable), noteblocksound
+(note_block_sound), ominousamplifier (ominous_bottle_amplifier), mapid (map_id), patterns (banner_patterns), basecolor
+(base_color), variant (axolotl_variant), fishpattern (tropical_fish_pattern), fishcolor (tropical_fish_base_color),
+fishpatterncolor (tropical_fish_pattern_color), and color on dyeable armor (dyed_color). The "color" of potions, maps
+and signs is still a field.
 * A null value removes the component, even when the item type has it by default (reads back as null).
 * Values that data packs, resource packs or plugins can add are read as full keys ("minecraft:tabby") and accepted as
 "tabby", "minecraft:tabby", "mypack:spotted" or an old uppercase name. A sound that is only defined in a resource
 pack is accepted too. Where vanilla takes a tag, give "#namespace:tag"; such fields also take one key or an array of
 keys.
-* Fixed values (colors, enums) are uppercase names, also accepted in lowercase.
+* Fixed values (colors, enums) are uppercase names, also accepted in lowercase. Rarity and equipment slots read in lowercase, like vanilla.
 * Resource pack paths (item_model, tooltip_style, cooldown_group) are namespaced keys ("minecraft:" if omitted).
-* Components whose vanilla name is already an old field (damage, unbreakable, rarity, glider, trim, instrument,
-equippable, food, lore, recipes, waxed) keep the old format. Components that hold text, items, locations, profiles
-or potions (custom_name, attribute_modifiers, container, bundle_contents, potion_contents, profile ...) are only
-available through their old fields.
+* Components whose vanilla name is a field above (damage, unbreakable, glider, instrument, lore, recipes, waxed) use
+that field. Components that hold book or sign text, items, locations, profiles or potions (attribute_modifiers,
+container, bundle_contents, potion_contents, profile ...) are only available through the fields above.
 {| class="wikitable"
 |-
 ! scope="col" width="25%" | Fields
@@ -403,8 +287,27 @@ cushion_color, base_color, dye
 | item_model, tooltip_style, note_block_sound, break_sound
 | (string) A namespaced key.
 |-
-| item_name
-| (string) The item name, as text (like display).
+| custom_name, item_name
+| (string) The item name, as text. custom_name is the name given in an anvil (shown in italics by default),
+item_name the default name of the item.
+|-
+| rarity
+| (string) The rarity, which colors the item name: "common", "uncommon", "rare" or "epic". Taken in any case.
+|-
+| trim
+| (associative array) {material: key, pattern: key}, e.g. {material: "minecraft:iron", pattern: "minecraft:coast"}. Old uppercase names (IRON, COAST) are taken too.
+|-
+| food
+| (associative array) {nutrition: int, saturation: double, can_always_eat: boolean}. The old field name "always" is taken too.
+|-
+| equippable
+| (associative array) {slot, equip_sound: key, asset_id: key, camera_overlay: key, allowed_entities: tag or keys, dispensable: boolean, swappable: boolean, damage_on_hurt: boolean, equip_on_interact: boolean, can_be_sheared: boolean, shearing_sound: key}. The slot is "head", "chest", "legs", "feet", "mainhand", "offhand", "body" or "saddle" (old names WEAPON, OFF_HAND, HELMET, CHESTPLATE, LEGGINGS, BOOTS are taken too). The old field names sound, asset, overlay, entities, damageable and interactable are taken too. Fields left out keep the vanilla default.
+|-
+| container_loot
+| (associative array) {loot_table: key, seed: int}, e.g. {loot_table: "minecraft:chests/simple_dungeon", seed: 0}. A bare loot table key is taken too (seed 0).
+|-
+| sulfur_cube_content
+| (associative array) {item: item array}, the item absorbed by a sulfur cube. A bare item array is taken too.
 |-
 | max_stack_size, max_damage, repair_cost, enchantable, villager_food, ominous_bottle_amplifier, map_id
 | (int)
@@ -422,7 +325,7 @@ cushion_color, base_color, dye
 | (associative array) Enchantment keys to levels, e.g. {"minecraft:sharpness": 5, "mypack:frost": 2}.
 |-
 | custom_model_data
-| (associative array) {floats: [double], flags: [boolean], strings: [string], colors: [{r, g, b}]}. The old "model" field stays the first float rounded down.
+| (associative array) {floats: [double], flags: [boolean], strings: [string], colors: [{r, g, b}]}.
 |-
 | tooltip_display
 | (associative array) {hide_tooltip: boolean, hidden_components: [component names, e.g. "minecraft:enchantments"]}.
@@ -502,10 +405,6 @@ Data components not yet supported in item meta:
 |-
 ! additional_trade_cost
 | 26.1
-|
-|-
-! sulfur_cube_content
-| 26.2
 |
 |-
 ! block_transformer

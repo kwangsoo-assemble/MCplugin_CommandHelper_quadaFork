@@ -185,6 +185,17 @@ public final class ComponentValues {
 		return a.containsKey(field) && !(a.get(field, Target.UNKNOWN) instanceof CNull);
 	}
 
+	/**
+	 * The field to read from an array that may still use an old name for it: the vanilla name if given, else the old
+	 * name if given, else null.
+	 */
+	public static String pick(CArray a, String field, String oldField) {
+		if(has(a, field)) {
+			return field;
+		}
+		return has(a, oldField) ? oldField : null;
+	}
+
 	public static Mixed get(CArray a, String field, String what, Target t) {
 		if(!has(a, field)) {
 			throw new CREFormatException("Missing field \"" + field + "\" in " + what, t);

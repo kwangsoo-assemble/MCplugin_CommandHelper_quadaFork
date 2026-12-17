@@ -8,7 +8,7 @@
 
 ## Server
 
-- Built for Paper **26.4** (Java 25). Version `3.3.5.5`. `api-version` is `26.4`.
+- Built for Paper **26.4** (Java 25). Version `3.3.5.6`. `api-version` is `26.4`.
 - Extensions must be built against this fork. Our [CHFeatures](https://github.com/kwangsoo-assemble/CHextension_CHFeatures/tree/26.4) and [CHPaper](https://github.com/kwangsoo-assemble/CHextension_CHPaper_quadaFork/tree/26.4) have a `26.4` branch.
 
 ## Text is MiniMessage

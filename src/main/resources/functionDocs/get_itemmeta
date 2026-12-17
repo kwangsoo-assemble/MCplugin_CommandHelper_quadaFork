@@ -353,3 +353,8 @@ Data components not yet supported in item meta:
 ! brewing_fuel
 | 26.3
 |
+|-
+! dispense_behavior
+| 26.4
+|
+|}

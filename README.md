@@ -12,7 +12,7 @@ For everything else, see the upstream docs ([README.upstream.md](README.upstream
 
 | | |
 |---|---|
-| Version | `3.3.5.6` |
+| Version | `3.3.5.7` |
 | Server | Paper 26.4 (`api-version` is `26.4`) |
 | Java | 25 |
 | Extensions | Must be built against this fork, such as our [CHFeatures](https://github.com/kwangsoo-assemble/CHextension_CHFeatures) and [CHPaper](https://github.com/kwangsoo-assemble/CHextension_CHPaper_quadaFork) |

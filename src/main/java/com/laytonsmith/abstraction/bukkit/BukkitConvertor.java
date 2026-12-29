@@ -390,6 +390,10 @@ public class BukkitConvertor extends AbstractConvertor {
 
 	@Override
 	protected void triggerRunnable(final Runnable r) {
+		if(!CommandHelperPlugin.self.isEnabled()) {
+			// A timer can still fire while the server is shutting down. There is nothing left to run it on.
+			return;
+		}
 		try {
 			runOnMainThreadAndWait(new Callable<Object>() {
 
@@ -399,7 +403,7 @@ public class BukkitConvertor extends AbstractConvertor {
 					return null;
 				}
 			});
-		} catch (CancellationException ex) {
+		} catch (CancellationException | CancelCommandException ex) {
 			// Ignore the Exception when the plugin is disabled (server shutting down).
 			if(CommandHelperPlugin.self.isEnabled()) {
 				java.util.logging.Logger.getLogger(BukkitConvertor.class.getName()).log(Level.SEVERE, null, ex);
